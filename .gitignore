@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+frontend/node_modules/
+frontend/dist/
+backend-springboot/target/
+.pio/
+firmware_real/esp32cam_microros/include/secretos.h
+*.log
+firmware_real/binarios/*.elf
+node_modules/
+*.jpg.tmp
+firmware_real/binarios/
+herramientas/camara_casco/
+herramientas/camara_casco_wifi.py

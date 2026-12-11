@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conexión física del carrito</title>
+<style>
+  :root {
+    --fondo: #f8fafc; --papel: #ffffff; --texto: #0f172a; --tenue: #475569; --borde: #cbd5e1;
+    --mas: #dc2626; --tierra: #111827; --v5: #e11d48;
+    --io13: #ca8a04; --io14: #ea580c; --io15: #16a34a; --io4: #2563eb;
+    --aviso-fondo: #fff7ed; --aviso-borde: #fdba74;
+    --info-fondo: #eff6ff; --info-borde: #93c5fd;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.55 system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.25rem; margin: 36px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--borde); }
+  h3 { font-size: 1.05rem; margin: 20px 0 6px; }
+  p { margin: 6px 0 10px; }
+  .tenue { color: var(--tenue); }
+  .hoja { background: var(--papel); border: 1px solid var(--borde); border-radius: 10px; padding: 12px; overflow-x: auto; }
+  .hoja svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--papel); font-size: .95rem; }
+  th, td { border: 1px solid var(--borde); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #e2e8f0; }
+  .tabla { overflow-x: auto; }
+  code { font-family: Consolas, "Cascadia Code", monospace; background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: .9em; overflow-wrap: anywhere; }
+  .cable { display: inline-block; width: 26px; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  .aviso { background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+  .info { background: var(--info-fondo); border: 1px solid var(--info-borde); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+  ol li, ul li { margin: 4px 0; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .dos { grid-template-columns: 1fr; } h1 { font-size: 1.4rem; } }
+  @media print {
+    body { background: #fff; font-size: 12pt; }
+    .hoja { border: none; padding: 0; }
+    h2 { break-before: auto; break-after: avoid; }
+    .hoja, table, .aviso, .info { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Conexión física del carrito ESP32</h1>
+  <p class="tenue">ESP32 + puente H + 2 motores, alimentados con una batería USB de 5 V (power bank), y el
+    <strong>celular pegado encima del carrito como cámara</strong>, que manda el video por WiFi (la cámara del casco
+    también sirve si transmite por WiFi). Todo conectado al computador que corre Docker. Los pines y los tópicos
+    son los mismos del firmware en <code>firmware_real/esp32cam_microros/</code> y del robot virtual.</p>
+
+  <h2>Armado recomendado: dos energías separadas</h2>
+  <div class="hoja">
+  <svg viewBox="0 0 1000 250" role="img" aria-labelledby="t0">
+    <title id="t0">El celular va encima del carrito con su propia batería y manda el video por WiFi al computador; el computador manda las órdenes por WiFi a la ESP32; la batería USB alimenta solo la ESP32 y el puente H de los motores</title>
+    <defs><marker id="fl0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#7c3aed"/></marker>
+      <marker id="fl1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#dc2626"/></marker></defs>
+    <rect x="20" y="20" width="220" height="80" rx="10" fill="#ede9fe" stroke="#334155" stroke-width="2"/>
+    <text x="130" y="52" text-anchor="middle" style="font:700 15px system-ui">Celular (cámara)</text>
+    <text x="130" y="74" text-anchor="middle" style="font:12px system-ui;fill:#475569">encima del carrito · su propia batería</text>
+    <rect x="390" y="20" width="220" height="80" rx="10" fill="#e0f2fe" stroke="#334155" stroke-width="2"/>
+    <text x="500" y="52" text-anchor="middle" style="font:700 15px system-ui">Computador</text>
+    <text x="500" y="74" text-anchor="middle" style="font:12px system-ui;fill:#475569">Docker: VLM, VLA, ROS 2</text>
+    <rect x="760" y="20" width="220" height="80" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+    <text x="870" y="52" text-anchor="middle" style="font:700 15px system-ui">ESP32</text>
+    <text x="870" y="74" text-anchor="middle" style="font:12px system-ui;fill:#475569">solo mueve los motores</text>
+    <path d="M240 60 H386" stroke="#7c3aed" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#fl0)"/>
+    <text x="313" y="50" text-anchor="middle" style="font:600 12px system-ui;fill:#7c3aed">video por WiFi</text>
+    <path d="M610 60 H756" stroke="#7c3aed" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#fl0)"/>
+    <text x="683" y="50" text-anchor="middle" style="font:600 12px system-ui;fill:#7c3aed">órdenes por WiFi</text>
+    <rect x="390" y="160" width="220" height="70" rx="10" fill="#dcfce7" stroke="#334155" stroke-width="2"/>
+    <text x="500" y="190" text-anchor="middle" style="font:700 15px system-ui">Batería USB 5 V · 45 W</text>
+    <text x="500" y="212" text-anchor="middle" style="font:12px system-ui;fill:#475569">encima del carrito, atrás</text>
+    <rect x="760" y="160" width="220" height="70" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+    <text x="870" y="190" text-anchor="middle" style="font:700 15px system-ui">Puente H → 2 motores</text>
+    <text x="870" y="212" text-anchor="middle" style="font:12px system-ui;fill:#475569">por el interruptor SW motores</text>
+    <path d="M610 180 H700 V110 H820 V104" stroke="#dc2626" stroke-width="3" fill="none" marker-end="url(#fl1)"/>
+    <text x="630" y="150" style="font:600 12px system-ui;fill:#dc2626">USB 1</text>
+    <path d="M610 210 H756" stroke="#dc2626" stroke-width="3" fill="none" marker-end="url(#fl1)"/>
+    <text x="683" y="230" text-anchor="middle" style="font:600 12px system-ui;fill:#dc2626">USB 2</text>
+    <text x="130" y="140" text-anchor="middle" style="font:italic 12px system-ui;fill:#9a3412">El celular no se conecta</text>
+    <text x="130" y="158" text-anchor="middle" style="font:italic 12px system-ui;fill:#9a3412">a la batería ni al carrito:</text>
+    <text x="130" y="176" text-anchor="middle" style="font:italic 12px system-ui;fill:#9a3412">solo va sujeto encima.</text>
+  </svg>
+  </div>
+  <p>Cada parte tiene su energía: si un motor se traba y baja el voltaje, el celular no se apaga ni pierde el video.
+    Con el celular como cámara basta una <strong>ESP32 DevKit</strong>, que es más fácil de programar que la ESP32-CAM.
+    Cómo montar el celular: sección 5.</p>
+
+  <div class="aviso">
+    <strong>Estado:</strong> este diseño sale del firmware y del simulador, que sí están probados en Docker.
+    En Docker también se probó que el lector de cámara recibe <strong>fotos sueltas y video MJPEG</strong>, como los
+    que da IP Webcam en el celular. Falta probar: el video <strong>RTSP</strong> (el de muchas cámaras de casco),
+    el montaje físico y el firmware, que <strong>no se han probado en una placa real</strong>. Seguir la prueba
+    por pasos del final, con las ruedas en el aire, antes de ponerlo en el piso.
+  </div>
+
+  <h2>1. Materiales</h2>
+  <div class="tabla">
+  <table>
+    <tr><th>Cant.</th><th>Pieza</th><th>Para qué</th></tr>
+    <tr><td>1</td><td><strong>ESP32-CAM</strong> AI-Thinker (con su programador ESP32-CAM-MB) <strong>o</strong> una
+      <strong>ESP32 DevKit</strong> con micro-USB</td><td>Cerebro del carrito: WiFi y señales para los motores.
+      Con el celular como cámara, la DevKit basta y es más fácil de programar (recomendada)</td></tr>
+    <tr><td>1</td><td>Puente H <strong>MX1508</strong> o <strong>DRV8833</strong> (recomendados para 5 V).
+      Sirve un <strong>L298N</strong> con los ajustes de la sección 3</td><td>Da la corriente de los motores; la ESP32 sola no puede</td></tr>
+    <tr><td>2</td><td>Motorreductores amarillos TT de 3–6 V con rueda</td><td>Rueda izquierda y rueda derecha</td></tr>
+    <tr><td>1</td><td>Chasis 2WD con rueda loca</td><td>Base del carrito</td></tr>
+    <tr><td>1</td><td>Batería USB (power bank) de 5 V y 45 W, con <strong>dos salidas USB-A</strong></td><td>Energía de la ESP32 y los motores:
+      USB 1 para la ESP32, USB 2 para los motores. El celular no se conecta aquí</td></tr>
+    <tr><td>2</td><td>Cables USB-A que se puedan cortar, <strong>o</strong> 2 adaptadores «USB-A macho a bornes»</td><td>Sacar 5 V y GND
+      de cada salida de la batería</td></tr>
+    <tr><td>1</td><td>Interruptor pequeño (SW motores)</td><td>Encender los motores después de la placa</td></tr>
+    <tr><td>1</td><td>Condensador electrolítico de 470 a 1000 µF, 10 V o más</td><td>Evita que la ESP32 se reinicie cuando el WiFi pide un pico de corriente</td></tr>
+    <tr><td>2</td><td>Condensadores cerámicos de 100 nF</td><td>Uno soldado en los bornes de cada motor: reduce el ruido eléctrico</td></tr>
+    <tr><td>1</td><td><strong>Celular Android</strong> con la app IP Webcam y la batería cargada (recomendado),
+      <strong>o</strong> la cámara del casco si transmite por WiFi (ver sección 5)</td><td>La cámara del carrito, por WiFi, con su propia batería</td></tr>
+    <tr><td>1</td><td>Soporte de celular de bicicleta o de carro (de pinza), o una abrazadera hecha con cartón firme,
+      bandas de caucho y tornillos</td><td>Sujetar el celular en horizontal encima del carrito, sin que vibre</td></tr>
+    <tr><td>—</td><td>Cables dupont hembra-hembra y hembra-macho, cinta aislante, cinta doble faz o tornillos</td><td>Conexiones y montaje</td></tr>
+  </table>
+  </div>
+  <p class="tenue">Ya no hacen falta el reductor LM2596 ni las pilas 18650: la batería USB ya entrega 5 V.</p>
+
+  <h2>2. Diagrama de conexiones</h2>
+  <div class="hoja">
+  <svg viewBox="0 0 1080 720" role="img" aria-labelledby="t1">
+    <title id="t1">Diagrama de cableado: ESP32, puente H, dos motores y batería USB de 5 V con dos salidas, interruptor de motores y tierra común</title>
+    <defs>
+      <style>
+        .caja { fill: #f1f5f9; stroke: #334155; stroke-width: 2; }
+        .tit { font: 700 15px system-ui, sans-serif; fill: #0f172a; }
+        .pin { font: 600 13px Consolas, monospace; fill: #0f172a; }
+        .peq { font: 12px system-ui, sans-serif; fill: #475569; }
+        .nota { font: italic 12px system-ui, sans-serif; fill: #9a3412; }
+        .c { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+        .punto { stroke: none; }
+      </style>
+    </defs>
+
+    <!-- ===== ESP32 ===== -->
+    <rect class="caja" x="300" y="60" width="200" height="340" rx="10"/>
+    <text class="tit" x="400" y="84" text-anchor="middle">ESP32-CAM</text>
+    <text class="peq" x="400" y="101" text-anchor="middle">o ESP32 DevKit: mismos GPIO</text>
+    <rect x="330" y="118" width="64" height="64" rx="6" fill="#1e293b"/>
+    <circle cx="362" cy="150" r="20" fill="#0f172a" stroke="#64748b" stroke-width="3"/>
+    <circle cx="362" cy="150" r="7" fill="#38bdf8"/>
+    <text class="peq" x="362" y="200" text-anchor="middle">OV2640</text>
+    <text class="peq" x="362" y="215" text-anchor="middle">(opcional)</text>
+    <text class="peq" x="318" y="380">pines por nombre</text>
+    <g class="pin" text-anchor="end">
+      <text x="490" y="134">5V</text>
+      <text x="490" y="164">GND</text>
+      <text x="490" y="194" fill="#94a3b8">IO12</text>
+      <text x="490" y="224">IO13</text>
+      <text x="490" y="254">IO15</text>
+      <text x="490" y="284">IO14</text>
+      <text x="490" y="314" fill="#94a3b8">IO2</text>
+      <text x="490" y="344">IO4</text>
+    </g>
+    <g fill="#334155">
+      <rect x="500" y="125" width="15" height="10"/><rect x="500" y="155" width="15" height="10"/>
+      <rect x="500" y="185" width="15" height="10" fill="#cbd5e1"/><rect x="500" y="215" width="15" height="10"/>
+      <rect x="500" y="245" width="15" height="10"/><rect x="500" y="275" width="15" height="10"/>
+      <rect x="500" y="305" width="15" height="10" fill="#cbd5e1"/><rect x="500" y="335" width="15" height="10"/>
+    </g>
+    <text class="peq" x="522" y="194">libre</text>
+    <text class="peq" x="522" y="314">libre</text>
+
+    <!-- ===== Puente H ===== -->
+    <rect class="caja" x="660" y="180" width="190" height="290" rx="10" style="fill:#fee2e2"/>
+    <text class="tit" x="755" y="205" text-anchor="middle">Puente H</text>
+    <g class="pin">
+      <text x="670" y="234">IN1</text><text x="670" y="264">IN2</text>
+      <text x="670" y="294">IN3</text><text x="670" y="324">IN4</text>
+    </g>
+    <text class="peq" x="672" y="352">MX1508: IN1–IN4</text>
+    <text class="peq" x="672" y="368">DRV8833: AIN1, AIN2,</text>
+    <text class="peq" x="672" y="384">BIN1, BIN2 · SLP a 3V3</text>
+    <text class="peq" x="672" y="400">L298N: ver sección 3</text>
+    <g class="pin" text-anchor="end">
+      <text x="842" y="234">OUT1</text><text x="842" y="264">OUT2</text>
+      <text x="842" y="404">OUT3</text><text x="842" y="434">OUT4</text>
+    </g>
+    <g class="pin" text-anchor="middle">
+      <text x="700" y="460">+/VM</text><text x="760" y="460">GND</text>
+    </g>
+
+    <!-- ===== Motores ===== -->
+    <rect class="caja" x="930" y="170" width="120" height="80" rx="10" style="fill:#fef9c3"/>
+    <text class="tit" x="990" y="203" text-anchor="middle">Motor</text>
+    <text class="tit" x="990" y="222" text-anchor="middle">izquierdo</text>
+    <text class="peq" x="990" y="241" text-anchor="middle">+ 100 nF</text>
+    <rect class="caja" x="930" y="380" width="120" height="80" rx="10" style="fill:#fef9c3"/>
+    <text class="tit" x="990" y="413" text-anchor="middle">Motor</text>
+    <text class="tit" x="990" y="432" text-anchor="middle">derecho</text>
+    <text class="peq" x="990" y="451" text-anchor="middle">+ 100 nF</text>
+    <path class="c" stroke="#64748b" d="M850 230 H930"/><path class="c" stroke="#94a3b8" d="M850 200 H930"/>
+    <path class="c" stroke="#64748b" d="M850 430 H930"/><path class="c" stroke="#94a3b8" d="M850 400 H930"/>
+
+    <!-- ===== Señales ESP32 -> puente H ===== -->
+    <path class="c" stroke="var(--io13)" d="M515 220 H570 V230 H660"/>
+    <path class="c" stroke="var(--io15)" d="M515 250 H610 V290 H660"/>
+    <!-- IO14 salta sobre IO15 -->
+    <path class="c" stroke="var(--io14)" d="M515 280 H602 A8 8 0 0 1 618 280 H640 V260 H660"/>
+    <path class="c" stroke="var(--io4)" d="M515 340 H625 V320 H660"/>
+
+    <!-- ===== Batería USB ===== -->
+    <rect class="caja" x="380" y="560" width="260" height="100" rx="10" style="fill:#dcfce7"/>
+    <text class="tit" x="510" y="598" text-anchor="middle">Batería USB</text>
+    <text class="peq" x="510" y="616" text-anchor="middle">5 V · 45 W</text>
+    <text class="peq" x="510" y="634" text-anchor="middle">2 salidas USB-A</text>
+    <g class="pin" font-size="11">
+      <text x="386" y="610">USB 1</text>
+      <text x="386" y="589">5V</text><text x="386" y="629">GND</text>
+      <text x="634" y="610" text-anchor="end">USB 2</text>
+      <text x="634" y="589" text-anchor="end">5V</text><text x="634" y="629" text-anchor="end">GND</text>
+    </g>
+
+    <!-- USB 1: 5 V y GND hacia la ESP32, por la izquierda -->
+    <path class="c" stroke="var(--v5)" d="M515 130 H530 V40 H260 V585 H380"/>
+    <path class="c" stroke="var(--tierra)" d="M515 160 H545 V25 H245 V625 H380"/>
+    <!-- condensador 470–1000 µF entre 5V y GND -->
+    <circle class="punto" cx="320" cy="585" r="5" fill="var(--v5)"/>
+    <line x1="320" y1="585" x2="320" y2="600" stroke="var(--v5)" stroke-width="3"/>
+    <line x1="309" y1="600" x2="331" y2="600" stroke="#0f172a" stroke-width="3"/>
+    <path d="M309 610 Q320 603 331 610" fill="none" stroke="#0f172a" stroke-width="3"/>
+    <line x1="320" y1="607" x2="320" y2="625" stroke="var(--tierra)" stroke-width="3"/>
+    <circle class="punto" cx="320" cy="625" r="5" fill="var(--tierra)"/>
+    <text class="peq" x="20" y="592">Condensador 470–1000 µF</text>
+    <text class="peq" x="20" y="608">(+ al 5V, − a GND)</text>
+    <text class="nota" x="20" y="630">Soldarlo junto a los pines</text>
+    <text class="nota" x="20" y="646">5V y GND de la ESP32</text>
+    <text class="peq" x="258" y="645">cable USB-A cortado:</text>
+    <text class="peq" x="258" y="661">rojo 5V · negro GND</text>
+
+    <!-- USB 2: 5 V -> SW motores -> puente H +/VM ; GND -> puente H GND -->
+    <path class="c" stroke="var(--mas)" d="M640 585 H700 V545"/>
+    <circle cx="700" cy="545" r="4" fill="var(--mas)"/><circle cx="700" cy="505" r="4" fill="var(--mas)"/>
+    <line x1="700" y1="545" x2="716" y2="509" stroke="var(--mas)" stroke-width="4" stroke-linecap="round"/>
+    <text class="pin" x="596" y="522">SW</text>
+    <text class="peq" x="596" y="538">motores</text>
+    <path class="c" stroke="var(--mas)" d="M700 505 V470"/>
+    <path class="c" stroke="var(--tierra)" d="M640 625 H760 V470"/>
+    <text class="peq" x="772" y="600">segundo cable</text>
+    <text class="peq" x="772" y="616">USB-A cortado</text>
+
+    <!-- Tierra común: GND del puente H con GND de la ESP32 -->
+    <circle class="punto" cx="760" cy="625" r="6" fill="var(--tierra)"/>
+    <path class="c" stroke="var(--tierra)" d="M760 625 V680 H245 V625"/>
+    <circle class="punto" cx="245" cy="625" r="6" fill="var(--tierra)"/>
+
+    <text class="nota" x="540" y="706" text-anchor="middle">Tierra común: GND de la ESP32, del puente H y de las dos salidas USB unidos con un cable.</text>
+  </svg>
+  </div>
+
+  <h3>Tabla de cables</h3>
+  <div class="tabla">
+  <table>
+    <tr><th>Desde</th><th>Hasta</th><th>Color sugerido</th><th>Qué lleva</th></tr>
+    <tr><td>ESP32 <code>IO13</code></td><td>Puente H <code>IN1</code> (DRV8833: <code>AIN1</code>)</td><td><span class="cable" style="background:var(--io13)"></span>amarillo</td><td>Motor izquierdo hacia adelante (PWM)</td></tr>
+    <tr><td>ESP32 <code>IO14</code></td><td>Puente H <code>IN2</code> (DRV8833: <code>AIN2</code>)</td><td><span class="cable" style="background:var(--io14)"></span>naranja</td><td>Motor izquierdo hacia atrás (PWM)</td></tr>
+    <tr><td>ESP32 <code>IO15</code></td><td>Puente H <code>IN3</code> (DRV8833: <code>BIN1</code>)</td><td><span class="cable" style="background:var(--io15)"></span>verde</td><td>Motor derecho hacia adelante (PWM)</td></tr>
+    <tr><td>ESP32 <code>IO4</code></td><td>Puente H <code>IN4</code> (DRV8833: <code>BIN2</code>)</td><td><span class="cable" style="background:var(--io4)"></span>azul</td><td>Motor derecho hacia atrás (PWM)</td></tr>
+    <tr><td>Puente H salidas del motor A</td><td>Motor izquierdo</td><td>los del motor</td><td>Si gira al revés con ADELANTE, intercambiar estos dos cables</td></tr>
+    <tr><td>Puente H salidas del motor B</td><td>Motor derecho</td><td>los del motor</td><td>Igual que el izquierdo</td></tr>
+    <tr><td>Batería <strong>USB 1</strong>, cable rojo</td><td>ESP32 <code>5V</code> (en la DevKit: <code>5V</code> o <code>VIN</code>)</td><td><span class="cable" style="background:var(--v5)"></span>rojo</td><td>5 V para la placa (medir antes con multímetro)</td></tr>
+    <tr><td>Batería <strong>USB 1</strong>, cable negro</td><td>ESP32 <code>GND</code></td><td><span class="cable" style="background:var(--tierra)"></span>negro</td><td>Tierra</td></tr>
+    <tr><td>Batería <strong>USB 2</strong>, cable rojo → SW motores</td><td>Puente H <code>+</code> / <code>VM</code></td><td><span class="cable" style="background:var(--mas)"></span>rojo</td><td>5 V para los motores</td></tr>
+    <tr><td>Batería <strong>USB 2</strong>, cable negro</td><td>Puente H <code>GND</code> / <code>−</code></td><td><span class="cable" style="background:var(--tierra)"></span>negro</td><td>Tierra</td></tr>
+    <tr><td>Puente H <code>GND</code></td><td>ESP32 <code>GND</code></td><td><span class="cable" style="background:var(--tierra)"></span>negro</td><td>Tierra común: sin ella los motores no obedecen</td></tr>
+  </table>
+  </div>
+  <p class="tenue">«Izquierdo» y «derecho» se miran desde atrás del carrito, con la cámara hacia adelante. El firmware
+    manda el PWM por IN1–IN4 (5 kHz, valores 150, 190 o 230 de 255), así que no hace falta ningún pin «enable».
+    Los dos USB de la batería ya comparten la tierra por dentro, pero el cable directo de GND evita fallas raras.</p>
+
+  <div class="aviso">
+    <strong>Cuidados con la placa</strong>
+    <ul>
+      <li>En la <strong>ESP32-CAM</strong>, <strong>GPIO4</strong> también enciende el LED de flash: se prende cuando el
+        motor derecho va hacia atrás. Es normal. <strong>GPIO13, 14 y 15</strong> son los de la tarjeta microSD: no poner tarjeta.</li>
+      <li>Al encender, GPIO14 y GPIO15 pueden mover un motor un instante. Por eso existe <strong>SW motores</strong>:
+        primero conectar USB 1 (placa), esperar 3 segundos, luego encender SW motores.</li>
+      <li>Mientras se programa por USB desde el computador, <strong>desconectar el USB 1 de la batería</strong>: la placa
+        no debe recibir energía de dos lados a la vez.</li>
+    </ul>
+  </div>
+
+  <h2>3. Energía: batería USB de 5 V y 45 W</h2>
+  <div class="info">
+    <strong>Qué quiere decir «45 W».</strong> Los 45 W solo salen cuando la batería sube el voltaje a 9, 12, 15 o 20 V
+    para cargar un portátil o un celular rápido (USB-PD). Con un cable USB normal se queda en <strong>5 V</strong>, que
+    es justo lo que necesitan la ESP32 y estos motores. A 5 V cada salida da como mucho lo que diga la etiqueta,
+    normalmente <code>5V⎓2.4A</code> o <code>5V⎓3A</code>. Alcanza de sobra.
+    <strong>No usar un «PD trigger» ni un señuelo de 9 o 12 V</strong>: quemaría la placa y los motores.
+  </div>
+
+  <h3>Cuánto consume (aprox.)</h3>
+  <div class="tabla">
+  <table>
+    <tr><th>Qué</th><th>Corriente aproximada a 5 V</th><th>Sale por</th></tr>
+    <tr><td>ESP32-CAM con WiFi (la DevKit gasta un poco menos)</td><td>0,2–0,3 A, con picos más altos al transmitir</td><td>USB 1</td></tr>
+    <tr><td>Cada motor TT andando</td><td>0,15–0,25 A</td><td rowspan="2">USB 2</td></tr>
+    <tr><td>Cada motor TT trabado (rueda bloqueada)</td><td>hasta cerca de 1 A</td></tr>
+    <tr><td>Celular con IP Webcam y la pantalla encendida</td><td>no sale de esta batería</td><td>su propia batería</td></tr>
+  </table>
+  </div>
+  <p>Cuánto dura depende de los <strong>mAh</strong> de la batería, no de los 45 W. Como referencia aproximada, una de
+    10 000 mAh moviendo el carrito entero (cerca de 0,8 A en total) debería aguantar varias horas.</p>
+
+  <div class="aviso">
+    <strong>El celular no alimenta el carrito.</strong> Con un adaptador OTG, muchos Android dan 5 V por el puerto de
+    carga, pero con poca corriente (casi siempre menos de 1 A). Alcanzaría para la ESP32, pero <strong>no para los
+    motores</strong>: al arrancar piden un golpe de corriente, el celular corta la salida y la ESP32 se reinicia.
+    Además, el celular se descargaría mucho más rápido y se quedaría sin cámara. Por eso el celular va solo con su
+    batería, y la batería USB solo con la ESP32 y los motores.
+  </div>
+
+  <h3>Por qué dos salidas USB</h3>
+  <p>Cuando un motor arranca o se traba, pide un golpe de corriente y el voltaje baja un instante. Si la ESP32
+    estuviera en la misma salida, se reiniciaría. Con <strong>USB 1 solo para la placa</strong> y
+    <strong>USB 2 solo para los motores</strong>, cada uno tiene su propia salida. Si la batería tiene una sola
+    salida USB-A, se puede usar una sola, pero el condensador grande pasa a ser obligatorio y la placa puede
+    reiniciarse al arrancar.</p>
+
+  <h3>Cómo sacar 5 V de un USB</h3>
+  <ul>
+    <li><strong>Cable USB-A cortado:</strong> se corta un cable USB viejo y se pelan los dos hilos de energía:
+      <strong>rojo = 5 V</strong>, <strong>negro = GND</strong>. El blanco y el verde (datos) se aíslan con cinta y no se
+      usan. Los colores no siempre son esos: <strong>medir con el multímetro</strong> antes de conectar.</li>
+    <li><strong>Más limpio:</strong> un adaptador «USB-A macho a bornes» (con tornillos), sin cortar nada.</li>
+    <li><strong>Ojo con el USB-C:</strong> un cable USB-C cortado <strong>no da energía</strong>. La batería solo
+      entrega por USB-C si del otro lado hay una resistencia de 5,1 kΩ en el pin CC, como en un celular. Usar la salida
+      USB-A, o un adaptador OTG de USB-C a USB-A, o una plaquita USB-C con sus resistencias de 5,1 kΩ.</li>
+    <li><strong>Apagado automático:</strong> algunas baterías se apagan solas si sienten poco consumo. Si al rato la
+      placa se apaga sin motivo, es eso: probar con otra batería o con la otra salida.</li>
+  </ul>
+
+  <h3>Qué puente H usar a 5 V</h3>
+  <div class="tabla">
+  <table>
+    <tr><th>Puente H</th><th>¿Sirve con 5 V?</th><th>Cómo se conecta</th></tr>
+    <tr><td><strong>MX1508</strong> (placa pequeña roja o azul)</td><td>Sí, recomendado (funciona de 2 a 10 V)</td>
+      <td>IN1–IN4 tal cual. 5 V al <code>+</code>, tierra al <code>−</code>. Motor A y motor B en sus bornes.</td></tr>
+    <tr><td><strong>DRV8833</strong></td><td>Sí, recomendado (2,7 a 10,8 V)</td>
+      <td>AIN1, AIN2, BIN1, BIN2 en lugar de IN1–IN4. 5 V al <code>VM</code>, tierra al <code>GND</code>. Si la placa tiene
+      pin <code>SLP</code>, <code>STBY</code> o <code>EEP</code>, conectarlo al <code>3V3</code> de la ESP32 o el puente no arranca.</td></tr>
+    <tr><td><strong>L298N</strong> (módulo grande con disipador)</td><td>Funciona, pero débil: se come unos 2 V, así que a los motores les llegan unos 3 V</td>
+      <td>Quitar el puente <strong>5V-EN</strong>. Llevar los 5 V del USB 2 a los bornes <code>12V</code> <strong>y</strong>
+      <code>5V</code> a la vez (su lógica necesita 5 V y su regulador no los da desde 5 V). Dejar puestos los puentes
+      ENA y ENB. Usar velocidad «normal» o «rápida»: en «lenta» los motores pueden no arrancar.</td></tr>
+    <tr><td>TB6612FNG</td><td>Eléctricamente sí, pero este firmware no lo maneja</td><td>Usa un pin PWM aparte por motor;
+      haría falta cambiar el firmware.</td></tr>
+  </table>
+  </div>
+
+  <h2>4. Red WiFi</h2>
+  <div class="hoja">
+  <svg viewBox="0 0 1000 340" role="img" aria-labelledby="t2">
+    <title id="t2">Red: cámara WiFi (celular o casco), router o celular como punto de acceso, computador con Docker y ESP32 en la misma red</title>
+    <defs>
+      <style>
+        .caja2 { fill: #f1f5f9; stroke: #334155; stroke-width: 2; }
+        .t { font: 700 15px system-ui, sans-serif; fill: #0f172a; }
+        .s { font: 12.5px system-ui, sans-serif; fill: #475569; }
+        .m { font: 600 12.5px Consolas, monospace; fill: #0f172a; }
+        .f { fill: none; stroke: #2563eb; stroke-width: 3; stroke-dasharray: 8 6; }
+      </style>
+      <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#16a34a"/></marker>
+      <marker id="fl2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#ea580c"/></marker>
+      <marker id="fl3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#7c3aed"/></marker>
+    </defs>
+
+    <rect class="caja2" x="20" y="20" width="300" height="100" rx="12" style="fill:#ede9fe"/>
+    <text class="t" x="170" y="48" text-anchor="middle">Cámara WiFi en el carrito</text>
+    <text class="s" x="36" y="72">Celular (IP Webcam):</text>
+    <text class="m" x="36" y="90">http://IP:8080/video</text>
+    <text class="s" x="36" y="110">Casco: rtsp://IP:554/… o MJPEG</text>
+
+    <rect class="caja2" x="390" y="20" width="220" height="80" rx="12" style="fill:#e0e7ff"/>
+    <text class="t" x="500" y="52" text-anchor="middle">Router WiFi 2,4 GHz</text>
+    <text class="s" x="500" y="74" text-anchor="middle">o el punto de acceso del celular</text>
+
+    <rect class="caja2" x="20" y="180" width="330" height="140" rx="12"/>
+    <text class="t" x="185" y="208" text-anchor="middle">Computador con Docker</text>
+    <text class="m" x="40" y="234">COMPOSE_PROFILES=real</text>
+    <text class="s" x="40" y="256">puente_camara lee URL_CAMARA</text>
+    <text class="s" x="40" y="276">Agente micro-ROS: UDP 8888 (firewall)</text>
+    <text class="s" x="40" y="296">ROS 2 + VLA + LLM + VLM + Spring + MongoDB</text>
+    <text class="s" x="40" y="314">Panel: http://localhost:8088</text>
+
+    <rect class="caja2" x="650" y="180" width="330" height="140" rx="12" style="fill:#fee2e2"/>
+    <text class="t" x="815" y="208" text-anchor="middle">Carrito: ESP32</text>
+    <text class="s" x="670" y="234">Cliente micro-ROS → IP del computador:8888</text>
+    <text class="s" x="670" y="256">Recibe /car/command y /car/speed</text>
+    <text class="s" x="670" y="276">Publica /robot/estado cada 0,5 s</text>
+    <text class="s" x="670" y="296">Mueve los 2 motores con el puente H</text>
+
+    <path class="f" d="M320 60 H390"/>
+    <path class="f" d="M420 100 L330 180"/><path class="f" d="M550 100 L780 180"/>
+    <path d="M170 120 V176" stroke="#7c3aed" stroke-width="3" fill="none" marker-end="url(#fl3)"/>
+    <text class="s" x="182" y="154">video por WiFi</text>
+    <path d="M350 245 H648" stroke="#16a34a" stroke-width="3" fill="none" marker-end="url(#fl)"/>
+    <path d="M650 287 H352" stroke="#ea580c" stroke-width="3" fill="none" marker-end="url(#fl2)"/>
+    <text class="s" x="500" y="238" text-anchor="middle">órdenes a los motores (UDP 8888)</text>
+    <text class="s" x="500" y="280" text-anchor="middle">estado del carrito</text>
+  </svg>
+  </div>
+  <ul>
+    <li>Los tres equipos (cámara, computador y ESP32) van en la <strong>misma red WiFi</strong>. La ESP32 solo usa
+      <strong>2,4 GHz</strong>: las redes de 5 GHz no aparecen.</li>
+    <li>Para clase se recomienda el <strong>punto de acceso del celular</strong>: el WiFi de muchas universidades no
+      deja que dos equipos se vean entre sí, o pide iniciar sesión en una página. El mismo celular puede ser el punto de
+      acceso <strong>y</strong> la cámara.</li>
+    <li>La flecha morada es lógica: el video viaja por el WiFi, pero lo pide el computador (el contenedor
+      <code>puente_camara</code>), no la ESP32. Así la ESP32 solo se ocupa de los motores.</li>
+    <li>En <code>include/secretos.h</code> van el nombre y la clave de esa red y la IP del computador
+      (en Windows: <code>ipconfig</code>, «Dirección IPv4» del adaptador WiFi). En Windows hay que permitir la entrada por
+      <strong>UDP 8888</strong> en el firewall.</li>
+  </ul>
+
+  <h2>5. La cámara: el celular encima del carrito</h2>
+  <div class="dos">
+    <div class="hoja">
+    <svg viewBox="0 0 480 300" role="img" aria-labelledby="t4" style="min-width:0">
+      <title id="t4">Vista desde arriba: celular en horizontal al frente del carrito, con el lente sobre la línea del centro mirando hacia adelante; la batería USB atrás, sobre las ruedas motrices; la ESP32 y el puente H en el medio</title>
+      <text x="240" y="22" text-anchor="middle" style="font:600 13px system-ui;fill:#0f172a">Vista desde arriba (el frente está arriba)</text>
+      <line x1="240" y1="34" x2="240" y2="290" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"/>
+      <rect x="140" y="70" width="200" height="210" rx="18" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+      <rect x="112" y="200" width="26" height="60" rx="5" fill="#1e293b"/><rect x="342" y="200" width="26" height="60" rx="5" fill="#1e293b"/>
+      <circle cx="240" cy="92" r="9" fill="#64748b"/>
+      <rect x="150" y="104" width="180" height="20" rx="5" fill="#c4b5fd" stroke="#334155" stroke-width="2"/>
+      <circle cx="240" cy="104" r="6" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5"/>
+      <path d="M240 98 L190 40 M240 98 L290 40" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+      <text x="132" y="118" text-anchor="end" style="font:12px system-ui;fill:#475569">celular de canto</text>
+      <rect x="185" y="140" width="70" height="40" rx="4" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+      <text x="220" y="165" text-anchor="middle" style="font:11px system-ui">ESP32</text>
+      <rect x="262" y="140" width="50" height="40" rx="4" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+      <text x="287" y="165" text-anchor="middle" style="font:11px system-ui">puente</text>
+      <rect x="170" y="200" width="140" height="64" rx="6" fill="#dcfce7" stroke="#334155" stroke-width="1.5"/>
+      <text x="240" y="236" text-anchor="middle" style="font:12px system-ui">batería USB</text>
+      <text x="20" y="232" style="font:12px system-ui;fill:#475569">ruedas</text><text x="20" y="248" style="font:12px system-ui;fill:#475569">motrices</text>
+      <text x="380" y="96" style="font:12px system-ui;fill:#475569">rueda loca</text>
+      <text x="252" y="60" style="font:italic 12px system-ui;fill:#9a3412">lente en el centro</text>
+    </svg>
+    </div>
+    <div>
+      <h3>Cómo montarlo</h3>
+      <ol>
+        <li><strong>En horizontal y de canto</strong>, con la cámara de atrás mirando al frente y la pantalla hacia
+          atrás. Bien sujeto: si vibra o se inclina, la imagen tiembla y el carrito calcula mal.</li>
+        <li><strong>El lente sobre la línea del centro</strong> del carrito. En horizontal, el lente queda en una
+          esquina del celular: correr el soporte hacia un lado hasta que el lente quede en el centro. Si queda corrido,
+          el carrito se pega a un lado.</li>
+        <li><strong>Nivelado</strong>, sin mirar hacia arriba ni hacia el piso.</li>
+        <li><strong>La batería USB atrás</strong>, sobre las ruedas motrices: equilibra el peso del celular y las ruedas
+          no patinan. Que nada del carrito ni ningún cable se vea en la parte de abajo de la imagen.</li>
+        <li><strong>Medir la altura del lente al piso</strong> con una regla y ponerla en <code>.env</code> como
+          <code>CAMARA_ALTURA_M</code>. Con el celular de canto sobre el chasis suele quedar entre 0,10 y 0,15 m; el
+          sistema acepta hasta 0,30 m.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h3>Antes de cada prueba, en el celular</h3>
+  <ul>
+    <li>Batería al <strong>100 %</strong>. Con la pantalla encendida y la cámara transmitiendo gasta bastante; no se ha
+      medido cuánto dura, así que conviene revisar el nivel entre pruebas y cargarlo con su propio cargador.</li>
+    <li>Desactivar el ahorro de batería y el bloqueo automático de pantalla, y activar <strong>No molestar</strong>:
+      una llamada o una notificación puede parar la cámara.</li>
+    <li>IP Webcam al frente, a 640×480, y la misma red WiFi del computador y la ESP32 (o el punto de acceso del mismo
+      celular, ver sección 4).</li>
+  </ul>
+
+  <h3>Otras cámaras</h3>
+  <div class="dos">
+    <div>
+      <h3>Celular (Android)</h3>
+      <ol>
+        <li>Instalar <strong>IP Webcam</strong> y pulsar «Iniciar servidor». Abajo muestra la IP, por ejemplo
+          <code>http://192.168.1.50:8080</code>.</li>
+        <li>Dirección para el carrito: <code>http://IP:8080/video</code> (video MJPEG, menos retraso) o
+          <code>http://IP:8080/shot.jpg</code> (foto suelta).</li>
+        <li>En la app: resolución <strong>640×480</strong> y la pantalla encendida, con la app al frente. Si el celular
+          bloquea la pantalla o se cambia de app, la cámara puede pararse.</li>
+        <li>Celular en <strong>horizontal</strong>, montado como se explica arriba.</li>
+      </ol>
+      <p class="tenue">En iPhone hay apps parecidas, pero no se probaron: sirven si dan una dirección de video MJPEG o de foto JPEG.</p>
+    </div>
+    <div>
+      <h3>Cámara del casco</h3>
+      <ul>
+        <li>Sirve <strong>solo si entrega el video por la red</strong>: RTSP (<code>rtsp://…</code>) o MJPEG por HTTP.
+          Buscar en el manual «RTSP», «streaming», «ONVIF» o «IP camera».</li>
+        <li><strong>No sirve</strong> si solo se ve dentro de la app del fabricante, o si crea su propio WiFi y acepta un
+          solo equipo conectado.</li>
+        <li>Si pide usuario y clave, van en <code>.env</code> dentro de la dirección
+          (<code>rtsp://usuario:clave@IP:554/ruta</code>). El sistema muestra la dirección con la clave tapada.</li>
+        <li>Si tiene <strong>«modo lineal»</strong> (sin ojo de pez), usarlo: el VLA mide distancias suponiendo una
+          imagen sin curvar.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="dos">
+    <div class="hoja">
+    <svg viewBox="0 0 480 240" role="img" aria-labelledby="t3" style="min-width:0">
+      <title id="t3">Vista lateral: cámara baja, nivelada y mirando al frente; su altura y su ángulo van en .env</title>
+      <line x1="10" y1="200" x2="470" y2="200" stroke="#334155" stroke-width="3"/>
+      <rect x="70" y="140" width="190" height="34" rx="6" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+      <circle cx="110" cy="182" r="18" fill="#1e293b"/><circle cx="235" cy="192" r="8" fill="#64748b"/>
+      <rect x="225" y="96" width="22" height="44" fill="#c4b5fd" stroke="#334155" stroke-width="2"/>
+      <circle cx="247" cy="110" r="5" fill="#38bdf8"/>
+      <path d="M252 110 L460 50 M252 110 L460 170" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+      <path d="M252 110 H460" stroke="#0ea5e9" stroke-width="2" fill="none"/>
+      <line x1="300" y1="110" x2="300" y2="200" stroke="#9a3412" stroke-width="2"/>
+      <text x="308" y="152" style="font:600 13px system-ui;fill:#9a3412">altura</text>
+      <text x="308" y="168" style="font:12px Consolas, monospace;fill:#9a3412">CAMARA_ALTURA_M</text>
+      <text x="340" y="104" style="font:12px system-ui;fill:#475569">nivelada, sin inclinar</text>
+      <text x="330" y="40" style="font:12px Consolas, monospace;fill:#475569">CAMARA_FOV_GRADOS</text>
+      <text x="80" y="230" style="font:12px system-ui;fill:#475569">rueda motriz</text>
+      <text x="200" y="230" style="font:12px system-ui;fill:#475569">rueda loca</text>
+      <text x="120" y="90" style="font:12px system-ui;fill:#475569">celular de canto</text>
+    </svg>
+    </div>
+    <div>
+      <p>El VLA calcula la distancia a los obstáculos con la <strong>altura de la cámara</strong> y su
+        <strong>ángulo de visión horizontal</strong>. Se ponen en <code>.env</code>:</p>
+      <div class="tabla">
+      <table>
+        <tr><th>Cámara</th><th><code>CAMARA_FOV_GRADOS</code></th><th><code>CAMARA_ALTURA_M</code></th></tr>
+        <tr><td>Celular (cámara normal, no la gran angular)</td><td>65–75</td><td rowspan="3">la altura real del lente al piso, en metros (ej. <code>0.12</code> = 12 cm)</td></tr>
+        <tr><td>Casco o de acción, modo lineal</td><td>el que diga el manual (suele ser 85–110)</td></tr>
+        <tr><td>Casco o de acción, gran angular</td><td>120–160</td></tr>
+      </table>
+      </div>
+      <ul>
+        <li>Cámara <strong>baja (entre 5 y 15 cm)</strong>, nivelada y mirando al frente. Si queda inclinada, calcula mal.
+          En el celular, la imagen debe ser la de la cámara principal: si se ve muy curvada en los bordes (gran
+          angular), subir <code>CAMARA_FOV_GRADOS</code> o cambiar de cámara en la app.</li>
+        <li>Valores por defecto: 70° y 0,09 m, iguales a la cámara del simulador.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="aviso">
+    <strong>Retraso del video.</strong> El sistema frena si pasa más de 1 s sin cuadros nuevos, pero no puede saber
+    cuánto tardó el cuadro dentro de la cámara: cuenta desde que llega al computador. El RTSP de las cámaras de casco
+    suele ir de 0,3 a 1 s atrasado (aprox.), así que el carrito ve el camino un poco tarde.
+    Con cámara de casco, usar la velocidad <strong>«lenta»</strong> (con un L298N, «normal»).
+  </div>
+
+  <div class="info">
+    <strong>Probar la cámara sin el carrito:</strong> en el modo virtual del panel, en <em>Cámara del carrito</em>,
+    escribir la dirección y pulsar <strong>Celular o casco por WiFi</strong>. Las decisiones del VLA salen de esa
+    imagen y mueven el carrito del mapa. Sirve para comprobar la dirección, la luz y los colores antes de armar todo.
+  </div>
+
+  <h3>Pista para que la cámara la entienda</h3>
+  <ul>
+    <li><strong>Piso de un solo color y sin brillo</strong> (baldosa mate, cartón, tapete). El VLA aprende el color del
+      piso que tiene justo delante y trata lo distinto como obstáculo.</li>
+    <li><strong>Carril de unos 1 m de ancho</strong> con paredes de cartulina de unos 20 cm de alto.</li>
+    <li><strong>Pared azul a la izquierda del carrito y pared roja a la derecha</strong>. Si ve el azul a su derecha,
+      sabe que va al revés.</li>
+    <li><strong>Obstáculos naranjas</strong>, de unos 20 cm de lado (cajas forradas o conos).</li>
+    <li>Buena luz y pareja. Las sombras fuertes pueden parecer obstáculos.</li>
+  </ul>
+
+  <h2>6. Prueba por pasos</h2>
+  <ol>
+    <li><strong>Medir los 5 V:</strong> con el multímetro, en los dos cables cortados conectados a la batería: entre
+      rojo y negro debe dar cerca de <strong>5,0 V</strong> (entre 4,8 y 5,2). Si da 9 V o más, ese puerto no sirve.</li>
+    <li><strong>Cargar el firmware</strong> (USB 1 desconectado de la batería): copiar
+      <code>include/secretos.example.h</code> a <code>include/secretos.h</code> y completarlo. Luego, según la placa:
+      <code>pio run -e esp32cam -t upload</code> (ESP32-CAM en su programador) o
+      <code>pio run -e esp32dev -t upload</code> (DevKit). Después, <code>pio device monitor</code>.
+      Con FTDI en la ESP32-CAM: IO0 a GND al cargar, después quitarlo y reiniciar.</li>
+    <li><strong>Cámara:</strong> abrir su dirección en el navegador del computador (el RTSP, en VLC: «Medio → Abrir
+      ubicación de red»). Debe verse la imagen. Luego probarla en el panel con el botón
+      <strong>Celular o casco por WiFi</strong>.</li>
+    <li><strong>ROS 2:</strong> en <code>.env</code> poner <code>COMPOSE_PROFILES=real</code>, la
+      <code>URL_CAMARA</code> y los valores <code>CAMARA_FOV_GRADOS</code> y <code>CAMARA_ALTURA_M</code>; luego
+      <code>docker compose up -d --build</code>. <code>docker compose logs puente_camara</code> debe decir
+      «Cámara conectada como …», y el monitor de la placa, «Agente micro-ROS conectado.»</li>
+    <li><strong>Motores con las ruedas en el aire:</strong> encender SW motores. En el panel, mantener pulsada la flecha ↑:
+      las dos ruedas deben girar hacia adelante. Si una gira al revés, intercambiar sus dos cables en el puente H.
+      Probar ↺ y ↻. Al soltar, deben parar en medio segundo (watchdog).</li>
+    <li><strong>Montar el celular</strong> como en la sección 5, con la app transmitiendo. En el panel, la imagen debe
+      verse derecha, nivelada y sin partes del carrito abajo. Poner la altura medida en <code>CAMARA_ALTURA_M</code> y
+      correr <code>docker compose up -d vla</code>.</li>
+    <li><strong>En la pista:</strong> velocidad «lenta» (con L298N, «normal»), 1 vuelta, «Iniciar recorrido». Tener la
+      mano cerca de SW motores.</li>
+  </ol>
+
+  <h2>7. Qué frena al carrito solo</h2>
+  <ul>
+    <li>Más de 500 ms sin una orden válida: la ESP32 apaga los motores.</li>
+    <li>Pierde el agente micro-ROS (se cae el WiFi o se apaga Docker): motores apagados.</li>
+    <li>Pasa más de 1 s sin cuadros nuevos de la cámara (se cae el WiFi del celular, la app se cierra, entra una llamada,
+      el celular se queda sin batería o el video se congela) o el VLA falla: el controlador manda ALTO.</li>
+  </ul>
+  <p class="tenue">Batería USB: no cortocircuitar los cables pelados (aislar cada uno con cinta), no usarla si está
+    hinchada o caliente, y cargarla con su cargador. Desconectar los dos USB al terminar.</p>
+</main>
+</body>
+</html>

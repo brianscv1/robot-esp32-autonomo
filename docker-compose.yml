@@ -1,0 +1,142 @@
+# Arquitectura: Vue -> API Gateway (Nginx) -> microservicios LLM/VLM/VLA (MongoDB)
+#               -> backend Spring Boot (DAO sobre MongoDB)
+#               -> ROS 2 Humble -> tópicos -> robot virtual  (perfil «virtual»)
+#                                          -> agente micro-ROS -> WiFi -> ESP32-CAM real (perfil «real»)
+name: robot-esp32
+
+x-mongo: &mongo-env
+  MONGO_URI: mongodb://${MONGO_USUARIO:?falta MONGO_USUARIO en .env}:${MONGO_CLAVE:?falta MONGO_CLAVE en .env}@mongo:27017/?authSource=admin
+  MONGO_DB: robot
+
+x-ia: &ia-env
+  <<: *mongo-env
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+  LLM_MOTOR: ${LLM_MOTOR:-reglas}
+  VLM_MOTOR: ${VLM_MOTOR:-geometrico}
+  BUSCAR_MOTOR: ${BUSCAR_MOTOR:-gemini}
+
+x-ros: &ros
+  image: robot-esp32/ros2:local
+  build:
+    context: .
+    dockerfile: ros2/Dockerfile
+  restart: unless-stopped
+  environment: &ros-env
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-7}
+
+services:
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USUARIO}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_CLAVE}
+    volumes:
+      - datos-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend-springboot
+    restart: unless-stopped
+    environment: *mongo-env
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  llm:
+    build: { context: ., dockerfile: microservicios/Dockerfile, args: { SERVICIO: llm } }
+    restart: unless-stopped
+    environment: *ia-env
+  vlm:
+    build: { context: ., dockerfile: microservicios/Dockerfile, args: { SERVICIO: vlm } }
+    restart: unless-stopped
+    environment: *ia-env
+  vla:
+    build: { context: ., dockerfile: microservicios/Dockerfile, args: { SERVICIO: vla } }
+    restart: unless-stopped
+    environment:
+      <<: *ia-env
+      # Solo para el carrito real: ángulo de visión y altura de la cámara montada.
+      CAMARA_FOV_GRADOS: ${CAMARA_FOV_GRADOS:-70}
+      CAMARA_ALTURA_M: ${CAMARA_ALTURA_M:-0.09}
+      # Potencia de los giros sobre el sitio (0-255). Si el carrito zumba sin girar, subirla.
+      PWM_GIRO: ${PWM_GIRO:-140}
+      # 1 = cambiar los giros sobre el sitio por curvas (carrito real en baldosa, donde no alcanza a girar en el sitio).
+      GIROS_EN_CURVA: ${GIROS_EN_CURVA:-0}
+      # Cuánto piso libre al frente (0-1) basta para frenar, girar o soltar el giro. Más alto = reacciona más lejos.
+      FRENTE_PELIGRO: ${FRENTE_PELIGRO:-0.14}
+      FRENTE_LIBERADO: ${FRENTE_LIBERADO:-0.26}
+      FRENTE_LENTO: ${FRENTE_LENTO:-0.35}
+      FACTOR_LENTO: ${FACTOR_LENTO:-0.8}
+      IGNORAR_BRILLOS: ${IGNORAR_BRILLOS:-0}
+      OBSTACULO_BAJO_FILAS: ${OBSTACULO_BAJO_FILAS:-0}
+
+  ros2:
+    <<: *ros
+    command: ["python3", "controlador.py"]
+    environment:
+      <<: *ros-env
+      ROBOT_ID: carrito-1
+      # El mapeo usa la misma geometría de cámara que el VLA y un modelo de los motores
+      # (velocidad de cada rueda con PWM al 100 %). Con el carrito real hay que medirla.
+      CAMARA_FOV_GRADOS: ${CAMARA_FOV_GRADOS:-70}
+      CAMARA_ALTURA_M: ${CAMARA_ALTURA_M:-0.09}
+      MAPEO_VEL_MAX_M_S: ${MAPEO_VEL_MAX_M_S:-0.45}
+      # Retraso de la red (s). Con 0.3 o más el carrito va al 75 % para no chocar por ver tarde.
+      RETRASO_RED_S: ${RETRASO_RED_S:-0}
+      # Ritmo de preguntas a Gemini al buscar un objeto (ver controlador.py).
+      PERIODO_VLM: ${PERIODO_VLM:-1.0}
+      BUSQUEDAS_EN_CURSO: ${BUSQUEDAS_EN_CURSO:-3}
+    depends_on: [vla, vlm, llm, backend]
+
+  robot_virtual:
+    <<: *ros
+    profiles: ["virtual"]
+    command: ["python3", "robot_virtual/nodo.py"]
+    environment:
+      <<: *ros-env
+      ESCENARIO: ${ESCENARIO:-circuito}
+      SEMILLA: ${SEMILLA:-7}
+      CAMARA_VIRTUAL_ANCHO: ${CAMARA_VIRTUAL_ANCHO:-160}
+
+  # --- Robot real: la ESP32-CAM se conecta por WiFi a este agente (UDP 8888) ---
+  microros_agent:
+    image: microros/micro-ros-agent:humble
+    profiles: ["real"]
+    restart: unless-stopped
+    command: ["udp4", "--port", "8888", "-v4"]
+    ports:
+      - "8888:8888/udp"
+    environment:
+      <<: *ros-env
+      FASTRTPS_DEFAULT_PROFILES_FILE: /fastdds.xml
+    volumes:
+      - ./ros2/fastdds.xml:/fastdds.xml:ro
+
+  puente_camara:
+    <<: *ros
+    profiles: ["real"]
+    command: ["python3", "puente_camara.py"]
+    environment:
+      <<: *ros-env
+      URL_CAMARA: ${URL_CAMARA:-}
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${PUERTO_PANEL:-8088}:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [frontend, ros2, backend]
+
+volumes:
+  datos-mongo:
