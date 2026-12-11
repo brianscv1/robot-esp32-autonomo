@@ -33,8 +33,8 @@ NOMBRES = {
 }
 CODIGOS_VALIDOS = frozenset(NOMBRES)
 
-# Pines del L298N según el plan de la actividad (ESP32-CAM AI-Thinker).
-PIN_IN1, PIN_IN2, PIN_IN3, PIN_IN4 = 13, 14, 15, 4
+# Pines del L298N en la ESP32-WROOM-32 DevKit, iguales al firmware real: D33, D25, D26, D27.
+PIN_IN1, PIN_IN2, PIN_IN3, PIN_IN4 = 33, 25, 26, 27
 
 # Fracción del PWM que recibe cada motor (izquierdo, derecho), con signo.
 # +1 = adelante, -1 = atrás. Los códigos 0-4 son la tabla del plan;

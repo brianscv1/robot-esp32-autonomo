@@ -5,12 +5,12 @@ const props = defineProps({ sim: Object, robot: Object })
 const fw = computed(() => props.sim?.firmware)
 
 // Puente H (L298N / TB6612): IN1-IN2 mueven el motor izquierdo, IN3-IN4 el derecho.
-// El firmware manda los pines en orden IN1..IN4 con su número real (ESP32-CAM: 13, 14, 15, 4; DevKit: 33, 25, 26, 27).
+// El firmware manda los pines en orden IN1..IN4 con su número real (ESP32-WROOM-32 DevKit: 33, 25, 26, 27).
 const FUNCIONES = ['IN1 · izq. adelante', 'IN2 · izq. atrás', 'IN3 · der. adelante', 'IN4 · der. atrás']
-const PINES_CAM = ['GPIO13', 'GPIO14', 'GPIO15', 'GPIO4']
+const PINES_POR_DEFECTO = ['GPIO33', 'GPIO25', 'GPIO26', 'GPIO27']
 const pines = computed(() => {
   const p = fw.value?.pines || {}
-  const nombres = Object.keys(p).length === 4 ? Object.keys(p) : PINES_CAM
+  const nombres = Object.keys(p).length === 4 ? Object.keys(p) : PINES_POR_DEFECTO
   return nombres.map((pin, i) => ({ pin, fn: FUNCIONES[i], v: p[pin] ?? 0 }))
 })
 const motor = (a, b) => (a > 0 ? `adelante ${Math.round((a / 255) * 100)} %` : b > 0 ? `atrás ${Math.round((b / 255) * 100)} %` : 'quieto')
@@ -28,7 +28,7 @@ const ros = computed(() => props.robot?.ros)
       <span v-if="fw" class="chip" :class="fw.watchdog_activo ? 'aviso' : 'ok'">
         {{ fw.watchdog_activo ? 'Watchdog: motores apagados' : 'Recibiendo órdenes' }}
       </span>
-      <span v-else class="chip" :class="ros?.robot_conectado ? 'ok' : 'mal'">ESP32-CAM real {{ ros?.robot_conectado ? 'conectada' : 'sin datos' }}</span>
+      <span v-else class="chip" :class="ros?.robot_conectado ? 'ok' : 'mal'">ESP32-WROOM-32 real {{ ros?.robot_conectado ? 'conectada' : 'sin datos' }}</span>
     </header>
 
     <template v-if="fw">

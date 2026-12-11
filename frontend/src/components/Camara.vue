@@ -10,7 +10,7 @@ let reintento = null
 
 const virtual = computed(() => !!props.sim)
 const fuente = computed(() => props.sim?.camara?.fuente || (virtual.value ? 'virtual' : 'esp32cam'))
-const etiquetaFuente = computed(() => ({ virtual: 'Cámara virtual del simulador', celular: 'Cámara WiFi (celular o casco)', esp32cam: 'ESP32-CAM por WiFi' }[fuente.value]))
+const etiquetaFuente = computed(() => ({ virtual: 'Cámara virtual del simulador', celular: 'Cámara WiFi del celular', esp32cam: 'Cámara WiFi del celular' }[fuente.value]))
 const accion = computed(() => props.robot?.accion)
 const errorCamara = computed(() => props.sim?.camara?.error)
 
@@ -68,7 +68,7 @@ watch(() => props.robot?.mision?.activa, dibujar)
     </header>
     <div class="marco">
       <img v-if="virtual" :src="fuenteVideo" alt="Video de la cámara del carrito" @error="videoCaido" />
-      <img v-else-if="fotoReal" :src="fotoReal" alt="Última foto de la ESP32-CAM" @error="() => {}" />
+      <img v-else-if="fotoReal" :src="fotoReal" alt="Última foto de la cámara del carrito" @error="() => {}" />
       <canvas ref="lienzo" width="640" height="480" aria-hidden="true"></canvas>
       <div v-if="accion" class="rotulo">
         <span class="accion-nombre" :class="'accion-' + accion.nombre">{{ accion.nombre }}</span>

@@ -18,7 +18,7 @@ hacia el ESP32.
                                                      por WiFi  ▼  /robot/estado                 (String JSON)
                                          ESP32 virtual (simulador)  ó  ESP32-WROOM-32 real (micro-ROS, UDP 8888)
                                                                │
-                                                     puente H ─┴─ 2 motores (GPIO13/14 izq · GPIO15/4 der)
+                                                     puente H ─┴─ 2 motores (D33/D25 izq · D26/D27 der)
 ```
 
 ## Qué hay en cada carpeta
@@ -202,8 +202,8 @@ los motores les llegan unos 3 V).
 
 > **Estado (10/12/2026):** el firmware se compiló (`esp32dev`), se grabó en una ESP32 DevKit y se conectó al WiFi y
 > al agente micro-ROS. Con el carrito levantado, el L298N y una pila de 9 V, los dos motores giraron con las órdenes
-> manuales del panel (adelante, izquierda y derecha a 255; pines D33, D25, D26 y D27). Falta probar el recorrido en la
-> pista con el VLA y el sentido de giro de cada rueda en el piso. Para que ande fluido: el video del celular va en
+> manuales del panel (adelante, izquierda y derecha a 255; pines D33, D25, D26 y D27). Después se probó en la pista
+> real: lo que pasó y lo que falta está en «Problemas encontrados en la pista real». Para que ande fluido: el video del celular va en
 > 640x360 (en 1080p saturaba el WiFi y se cortaba), tras un corte la imagen se reconecta en 0,2 s (antes quedaba 5 s
 > sin imagen y el carrito parado) y, en la DevKit, el firmware lleva toda potencia mayor que 0 al tramo 80..255
 > (`PWM_MINIMO`), porque con la pila de 9 V y el L298N el motor no arranca por debajo de ~30 %. La lectura RTSP no se ha probado

@@ -34,7 +34,7 @@ def _numero(nombre: str, defecto: float, minimo: float, maximo: float) -> float:
 
 # Geometría de la cámara. La virtual es exactamente 70° a 9 cm. Con el carrito real
 # se ajusta en .env (CAMARA_FOV_GRADOS, CAMARA_ALTURA_M) según la cámara montada:
-# celular ~65-75°, cámara de casco o de acción 120-160° (gran angular). Debe ir
+# celular ~65-75° (una cámara gran angular, 120-160°). Debe ir
 # baja, mirando al frente y nivelada.
 FOV_GRADOS = _numero("CAMARA_FOV_GRADOS", 70.0, 40.0, 170.0)
 ALTURA_CAMARA_M = _numero("CAMARA_ALTURA_M", 0.09, 0.03, 0.30)

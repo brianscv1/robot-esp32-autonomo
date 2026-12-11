@@ -1,11 +1,10 @@
 """Puente de cámara para el robot real (perfil «real» de docker compose).
 
 Lee la cámara del carrito por WiFi y la publica en /camera/image/compressed,
-el mismo tópico que usa el robot virtual. La cámara puede ser:
+el mismo tópico que usa el robot virtual. La placa (ESP32-WROOM-32) no tiene cámara. La cámara puede ser:
 
   - el celular con IP Webcam:   http://IP:8080/shot.jpg  o  http://IP:8080/video
-  - una cámara de casco/acción: rtsp://IP:554/...  o su dirección MJPEG por HTTP
-  - la ESP32-CAM:               http://IP/capture
+  - otra cámara IP de la red:   MJPEG por HTTP o rtsp://IP:554/... (RTSP sin probar con una real)
 
 Solo se publican cuadros nuevos (10 por segundo como máximo): si la cámara se
 congela, la foto envejece y el controlador frena el carrito al pasar 1 s.

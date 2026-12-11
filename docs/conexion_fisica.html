@@ -44,9 +44,8 @@
 <body>
 <main>
   <h1>Conexión física del carrito ESP32</h1>
-  <p class="tenue">ESP32 + puente H + 2 motores, alimentados con una batería USB de 5 V (power bank), y el
-    <strong>celular pegado encima del carrito como cámara</strong>, que manda el video por WiFi (la cámara del casco
-    también sirve si transmite por WiFi). Todo conectado al computador que corre Docker. Los pines y los tópicos
+  <p class="tenue">ESP32-WROOM-32 DevKit (sin cámara) + puente H L298N + 2 motores, y el
+    <strong>celular pegado encima del carrito como cámara</strong>, que manda el video por WiFi. Todo conectado al computador que corre Docker. Los pines y los tópicos
     son los mismos del firmware en <code>firmware_real/esp32cam_microros/</code> y del robot virtual.</p>
 
   <h2>Armado recomendado: dos energías separadas</h2>
@@ -84,26 +83,34 @@
   </svg>
   </div>
   <p>Cada parte tiene su energía: si un motor se traba y baja el voltaje, el celular no se apaga ni pierde el video.
-    Con el celular como cámara basta una <strong>ESP32 DevKit</strong>, que es más fácil de programar que la ESP32-CAM.
+    La placa es una <strong>ESP32-WROOM-32 DevKit</strong>, que no tiene cámara: la cámara es el celular.
     Cómo montar el celular: sección 5.</p>
 
   <div class="aviso">
-    <strong>Estado:</strong> este diseño sale del firmware y del simulador, que sí están probados en Docker.
-    En Docker también se probó que el lector de cámara recibe <strong>fotos sueltas y video MJPEG</strong>, como los
-    que da IP Webcam en el celular. Falta probar: el video <strong>RTSP</strong> (el de muchas cámaras de casco),
-    el montaje físico y el firmware, que <strong>no se han probado en una placa real</strong>. Seguir la prueba
-    por pasos del final, con las ruedas en el aire, antes de ponerlo en el piso.
+    <strong>Estado (10/12/2026):</strong> el firmware se grabó en una ESP32-WROOM-32 DevKit y el carrito anduvo en la
+    pista real con un L298N y el celular como cámara (IP Webcam, foto <code>/shot.jpg</code>). Lo que pasó en la pista:
+    <ul>
+      <li>Con una <strong>pila de 9 V</strong> los motores quedan sin fuerza en el piso. Nunca mezclarla con pilas AA
+        (en paralelo se descargan una contra otra y se calientan). Usar 4 a 6 pilas AA nuevas o 2 pilas 18650.</li>
+      <li>En el aire las ruedas giran bien, pero en el piso <strong>el giro en el sitio no funciona</strong> (una rueda
+        se frena); por eso el programa gira en curva.</li>
+      <li>El carrito <strong>se tuerce hacia un lado al ir derecho</strong> (medido: unos 9° en 1,5 s), porque una rueda
+        empuja menos que la otra. Revisar que ninguna roce y que los tornillos de OUT1–OUT4 estén firmes; si sigue,
+        cambiar ese motor. La corrección por programa (<code>AJUSTE_RECTO</code>) solo actúa en las misiones, no en el
+        control manual. <strong>Sin resolver.</strong></li>
+      <li>Los reflejos de luz en baldosa brillante y las juntas del piso parecían obstáculos; se ajustó la visión.</li>
+    </ul>
+    El detalle está en el README, sección «Problemas encontrados en la pista real».
   </div>
 
   <h2>1. Materiales</h2>
   <div class="tabla">
   <table>
     <tr><th>Cant.</th><th>Pieza</th><th>Para qué</th></tr>
-    <tr><td>1</td><td><strong>ESP32-CAM</strong> AI-Thinker (con su programador ESP32-CAM-MB) <strong>o</strong> una
-      <strong>ESP32 DevKit</strong> con micro-USB</td><td>Cerebro del carrito: WiFi y señales para los motores.
-      Con el celular como cámara, la DevKit basta y es más fácil de programar (recomendada)</td></tr>
-    <tr><td>1</td><td>Puente H <strong>MX1508</strong> o <strong>DRV8833</strong> (recomendados para 5 V).
-      Sirve un <strong>L298N</strong> con los ajustes de la sección 3</td><td>Da la corriente de los motores; la ESP32 sola no puede</td></tr>
+    <tr><td>1</td><td><strong>ESP32-WROOM-32 DevKit</strong> con micro-USB (sin cámara)</td><td>Cerebro del carrito:
+      WiFi y señales para los motores</td></tr>
+    <tr><td>1</td><td>Puente H <strong>L298N</strong> (el que se usó en la pista, con los ajustes de la
+      sección 3). También sirven <strong>MX1508</strong> o <strong>DRV8833</strong></td><td>Da la corriente de los motores; la ESP32 sola no puede</td></tr>
     <tr><td>2</td><td>Motorreductores amarillos TT de 3–6 V con rueda</td><td>Rueda izquierda y rueda derecha</td></tr>
     <tr><td>1</td><td>Chasis 2WD con rueda loca</td><td>Base del carrito</td></tr>
     <tr><td>1</td><td>Batería USB (power bank) de 5 V y 45 W, con <strong>dos salidas USB-A</strong></td><td>Energía de la ESP32 y los motores:
@@ -113,8 +120,7 @@
     <tr><td>1</td><td>Interruptor pequeño (SW motores)</td><td>Encender los motores después de la placa</td></tr>
     <tr><td>1</td><td>Condensador electrolítico de 470 a 1000 µF, 10 V o más</td><td>Evita que la ESP32 se reinicie cuando el WiFi pide un pico de corriente</td></tr>
     <tr><td>2</td><td>Condensadores cerámicos de 100 nF</td><td>Uno soldado en los bornes de cada motor: reduce el ruido eléctrico</td></tr>
-    <tr><td>1</td><td><strong>Celular Android</strong> con la app IP Webcam y la batería cargada (recomendado),
-      <strong>o</strong> la cámara del casco si transmite por WiFi (ver sección 5)</td><td>La cámara del carrito, por WiFi, con su propia batería</td></tr>
+    <tr><td>1</td><td><strong>Celular Android</strong> con la app IP Webcam y la batería cargada</td><td>La cámara del carrito, por WiFi, con su propia batería</td></tr>
     <tr><td>1</td><td>Soporte de celular de bicicleta o de carro (de pinza), o una abrazadera hecha con cartón firme,
       bandas de caucho y tornillos</td><td>Sujetar el celular en horizontal encima del carrito, sin que vibre</td></tr>
     <tr><td>—</td><td>Cables dupont hembra-hembra y hembra-macho, cinta aislante, cinta doble faz o tornillos</td><td>Conexiones y montaje</td></tr>
@@ -140,23 +146,18 @@
 
     <!-- ===== ESP32 ===== -->
     <rect class="caja" x="300" y="60" width="200" height="340" rx="10"/>
-    <text class="tit" x="400" y="84" text-anchor="middle">ESP32-CAM</text>
-    <text class="peq" x="400" y="101" text-anchor="middle">o ESP32 DevKit: mismos GPIO</text>
-    <rect x="330" y="118" width="64" height="64" rx="6" fill="#1e293b"/>
-    <circle cx="362" cy="150" r="20" fill="#0f172a" stroke="#64748b" stroke-width="3"/>
-    <circle cx="362" cy="150" r="7" fill="#38bdf8"/>
-    <text class="peq" x="362" y="200" text-anchor="middle">OV2640</text>
-    <text class="peq" x="362" y="215" text-anchor="middle">(opcional)</text>
+    <text class="tit" x="400" y="84" text-anchor="middle">ESP32-WROOM-32</text>
+    <text class="peq" x="400" y="101" text-anchor="middle">DevKit, sin cámara</text>
     <text class="peq" x="318" y="380">pines por nombre</text>
     <g class="pin" text-anchor="end">
       <text x="490" y="134">5V</text>
       <text x="490" y="164">GND</text>
-      <text x="490" y="194" fill="#94a3b8">IO12</text>
-      <text x="490" y="224">IO13</text>
-      <text x="490" y="254">IO15</text>
-      <text x="490" y="284">IO14</text>
-      <text x="490" y="314" fill="#94a3b8">IO2</text>
-      <text x="490" y="344">IO4</text>
+      <text x="490" y="194" fill="#94a3b8">D32</text>
+      <text x="490" y="224">D33</text>
+      <text x="490" y="254">D26</text>
+      <text x="490" y="284">D25</text>
+      <text x="490" y="314" fill="#94a3b8">D14</text>
+      <text x="490" y="344">D27</text>
     </g>
     <g fill="#334155">
       <rect x="500" y="125" width="15" height="10"/><rect x="500" y="155" width="15" height="10"/>
@@ -201,7 +202,7 @@
     <!-- ===== Señales ESP32 -> puente H ===== -->
     <path class="c" stroke="var(--io13)" d="M515 220 H570 V230 H660"/>
     <path class="c" stroke="var(--io15)" d="M515 250 H610 V290 H660"/>
-    <!-- IO14 salta sobre IO15 -->
+    <!-- D25 salta sobre D26 -->
     <path class="c" stroke="var(--io14)" d="M515 280 H602 A8 8 0 0 1 618 280 H640 V260 H660"/>
     <path class="c" stroke="var(--io4)" d="M515 340 H625 V320 H660"/>
 
@@ -258,10 +259,10 @@
   <div class="tabla">
   <table>
     <tr><th>Desde</th><th>Hasta</th><th>Color sugerido</th><th>Qué lleva</th></tr>
-    <tr><td>ESP32 <code>IO13</code></td><td>Puente H <code>IN1</code> (DRV8833: <code>AIN1</code>)</td><td><span class="cable" style="background:var(--io13)"></span>amarillo</td><td>Motor izquierdo hacia adelante (PWM)</td></tr>
-    <tr><td>ESP32 <code>IO14</code></td><td>Puente H <code>IN2</code> (DRV8833: <code>AIN2</code>)</td><td><span class="cable" style="background:var(--io14)"></span>naranja</td><td>Motor izquierdo hacia atrás (PWM)</td></tr>
-    <tr><td>ESP32 <code>IO15</code></td><td>Puente H <code>IN3</code> (DRV8833: <code>BIN1</code>)</td><td><span class="cable" style="background:var(--io15)"></span>verde</td><td>Motor derecho hacia adelante (PWM)</td></tr>
-    <tr><td>ESP32 <code>IO4</code></td><td>Puente H <code>IN4</code> (DRV8833: <code>BIN2</code>)</td><td><span class="cable" style="background:var(--io4)"></span>azul</td><td>Motor derecho hacia atrás (PWM)</td></tr>
+    <tr><td>ESP32 <code>D33</code></td><td>Puente H <code>IN1</code> (DRV8833: <code>AIN1</code>)</td><td><span class="cable" style="background:var(--io13)"></span>amarillo</td><td>Motor izquierdo hacia adelante (PWM)</td></tr>
+    <tr><td>ESP32 <code>D25</code></td><td>Puente H <code>IN2</code> (DRV8833: <code>AIN2</code>)</td><td><span class="cable" style="background:var(--io14)"></span>naranja</td><td>Motor izquierdo hacia atrás (PWM)</td></tr>
+    <tr><td>ESP32 <code>D26</code></td><td>Puente H <code>IN3</code> (DRV8833: <code>BIN1</code>)</td><td><span class="cable" style="background:var(--io15)"></span>verde</td><td>Motor derecho hacia adelante (PWM)</td></tr>
+    <tr><td>ESP32 <code>D27</code></td><td>Puente H <code>IN4</code> (DRV8833: <code>BIN2</code>)</td><td><span class="cable" style="background:var(--io4)"></span>azul</td><td>Motor derecho hacia atrás (PWM)</td></tr>
     <tr><td>Puente H salidas del motor A</td><td>Motor izquierdo</td><td>los del motor</td><td>Si gira al revés con ADELANTE, intercambiar estos dos cables</td></tr>
     <tr><td>Puente H salidas del motor B</td><td>Motor derecho</td><td>los del motor</td><td>Igual que el izquierdo</td></tr>
     <tr><td>Batería <strong>USB 1</strong>, cable rojo</td><td>ESP32 <code>5V</code> (en la DevKit: <code>5V</code> o <code>VIN</code>)</td><td><span class="cable" style="background:var(--v5)"></span>rojo</td><td>5 V para la placa (medir antes con multímetro)</td></tr>
@@ -278,10 +279,9 @@
   <div class="aviso">
     <strong>Cuidados con la placa</strong>
     <ul>
-      <li>En la <strong>ESP32-CAM</strong>, <strong>GPIO4</strong> también enciende el LED de flash: se prende cuando el
-        motor derecho va hacia atrás. Es normal. <strong>GPIO13, 14 y 15</strong> son los de la tarjeta microSD: no poner tarjeta.</li>
-      <li>Al encender, GPIO14 y GPIO15 pueden mover un motor un instante. Por eso existe <strong>SW motores</strong>:
-        primero conectar USB 1 (placa), esperar 3 segundos, luego encender SW motores.</li>
+      <li>D33, D25, D26 y D27 están juntos en el mismo lado de la DevKit y no son pines de arranque, así que los
+        motores no deberían moverse solos al encender.</li>
+      <li>Aun así, encender primero la placa, esperar 3 segundos y después los motores (<strong>SW motores</strong>).</li>
       <li>Mientras se programa por USB desde el computador, <strong>desconectar el USB 1 de la batería</strong>: la placa
         no debe recibir energía de dos lados a la vez.</li>
     </ul>
@@ -300,7 +300,7 @@
   <div class="tabla">
   <table>
     <tr><th>Qué</th><th>Corriente aproximada a 5 V</th><th>Sale por</th></tr>
-    <tr><td>ESP32-CAM con WiFi (la DevKit gasta un poco menos)</td><td>0,2–0,3 A, con picos más altos al transmitir</td><td>USB 1</td></tr>
+    <tr><td>ESP32 DevKit con WiFi</td><td>0,2–0,3 A, con picos más altos al transmitir</td><td>USB 1</td></tr>
     <tr><td>Cada motor TT andando</td><td>0,15–0,25 A</td><td rowspan="2">USB 2</td></tr>
     <tr><td>Cada motor TT trabado (rueda bloqueada)</td><td>hasta cerca de 1 A</td></tr>
     <tr><td>Celular con IP Webcam y la pantalla encendida</td><td>no sale de esta batería</td><td>su propia batería</td></tr>
@@ -358,7 +358,7 @@
   <h2>4. Red WiFi</h2>
   <div class="hoja">
   <svg viewBox="0 0 1000 340" role="img" aria-labelledby="t2">
-    <title id="t2">Red: cámara WiFi (celular o casco), router o celular como punto de acceso, computador con Docker y ESP32 en la misma red</title>
+    <title id="t2">Red: cámara WiFi (celular), router o celular como punto de acceso, computador con Docker y ESP32 en la misma red</title>
     <defs>
       <style>
         .caja2 { fill: #f1f5f9; stroke: #334155; stroke-width: 2; }
@@ -376,7 +376,7 @@
     <text class="t" x="170" y="48" text-anchor="middle">Cámara WiFi en el carrito</text>
     <text class="s" x="36" y="72">Celular (IP Webcam):</text>
     <text class="m" x="36" y="90">http://IP:8080/video</text>
-    <text class="s" x="36" y="110">Casco: rtsp://IP:554/… o MJPEG</text>
+    <text class="s" x="36" y="110">o foto: http://IP:8080/shot.jpg</text>
 
     <rect class="caja2" x="390" y="20" width="220" height="80" rx="12" style="fill:#e0e7ff"/>
     <text class="t" x="500" y="52" text-anchor="middle">Router WiFi 2,4 GHz</text>
@@ -473,10 +473,8 @@
       celular, ver sección 4).</li>
   </ul>
 
-  <h3>Otras cámaras</h3>
-  <div class="dos">
-    <div>
-      <h3>Celular (Android)</h3>
+  <h3>Celular (Android)</h3>
+  <div>
       <ol>
         <li>Instalar <strong>IP Webcam</strong> y pulsar «Iniciar servidor». Abajo muestra la IP, por ejemplo
           <code>http://192.168.1.50:8080</code>.</li>
@@ -487,20 +485,6 @@
         <li>Celular en <strong>horizontal</strong>, montado como se explica arriba.</li>
       </ol>
       <p class="tenue">En iPhone hay apps parecidas, pero no se probaron: sirven si dan una dirección de video MJPEG o de foto JPEG.</p>
-    </div>
-    <div>
-      <h3>Cámara del casco</h3>
-      <ul>
-        <li>Sirve <strong>solo si entrega el video por la red</strong>: RTSP (<code>rtsp://…</code>) o MJPEG por HTTP.
-          Buscar en el manual «RTSP», «streaming», «ONVIF» o «IP camera».</li>
-        <li><strong>No sirve</strong> si solo se ve dentro de la app del fabricante, o si crea su propio WiFi y acepta un
-          solo equipo conectado.</li>
-        <li>Si pide usuario y clave, van en <code>.env</code> dentro de la dirección
-          (<code>rtsp://usuario:clave@IP:554/ruta</code>). El sistema muestra la dirección con la clave tapada.</li>
-        <li>Si tiene <strong>«modo lineal»</strong> (sin ojo de pez), usarlo: el VLA mide distancias suponiendo una
-          imagen sin curvar.</li>
-      </ul>
-    </div>
   </div>
 
   <div class="dos">
@@ -530,9 +514,7 @@
       <div class="tabla">
       <table>
         <tr><th>Cámara</th><th><code>CAMARA_FOV_GRADOS</code></th><th><code>CAMARA_ALTURA_M</code></th></tr>
-        <tr><td>Celular (cámara normal, no la gran angular)</td><td>65–75</td><td rowspan="3">la altura real del lente al piso, en metros (ej. <code>0.12</code> = 12 cm)</td></tr>
-        <tr><td>Casco o de acción, modo lineal</td><td>el que diga el manual (suele ser 85–110)</td></tr>
-        <tr><td>Casco o de acción, gran angular</td><td>120–160</td></tr>
+        <tr><td>Celular (cámara normal, no la gran angular)</td><td>65–75</td><td>la altura real del lente al piso, en metros (ej. <code>0.12</code> = 12 cm)</td></tr>
       </table>
       </div>
       <ul>
@@ -546,14 +528,13 @@
 
   <div class="aviso">
     <strong>Retraso del video.</strong> El sistema frena si pasa más de 1 s sin cuadros nuevos, pero no puede saber
-    cuánto tardó el cuadro dentro de la cámara: cuenta desde que llega al computador. El RTSP de las cámaras de casco
-    suele ir de 0,3 a 1 s atrasado (aprox.), así que el carrito ve el camino un poco tarde.
-    Con cámara de casco, usar la velocidad <strong>«lenta»</strong> (con un L298N, «normal»).
+    cuánto tardó el cuadro dentro de la cámara: cuenta desde que llega al computador. En la pista, el video del
+    celular en 1080p saturaba el WiFi y se cortaba: dejarlo en 640×360 o 640×480.
   </div>
 
   <div class="info">
     <strong>Probar la cámara sin el carrito:</strong> en el modo virtual del panel, en <em>Cámara del carrito</em>,
-    escribir la dirección y pulsar <strong>Celular o casco por WiFi</strong>. Las decisiones del VLA salen de esa
+    escribir la dirección y pulsar <strong>Celular por WiFi</strong>. Las decisiones del VLA salen de esa
     imagen y mueven el carrito del mapa. Sirve para comprobar la dirección, la luz y los colores antes de armar todo.
   </div>
 
@@ -574,12 +555,10 @@
       rojo y negro debe dar cerca de <strong>5,0 V</strong> (entre 4,8 y 5,2). Si da 9 V o más, ese puerto no sirve.</li>
     <li><strong>Cargar el firmware</strong> (USB 1 desconectado de la batería): copiar
       <code>include/secretos.example.h</code> a <code>include/secretos.h</code> y completarlo. Luego, según la placa:
-      <code>pio run -e esp32cam -t upload</code> (ESP32-CAM en su programador) o
-      <code>pio run -e esp32dev -t upload</code> (DevKit). Después, <code>pio device monitor</code>.
-      Con FTDI en la ESP32-CAM: IO0 a GND al cargar, después quitarlo y reiniciar.</li>
-    <li><strong>Cámara:</strong> abrir su dirección en el navegador del computador (el RTSP, en VLC: «Medio → Abrir
-      ubicación de red»). Debe verse la imagen. Luego probarla en el panel con el botón
-      <strong>Celular o casco por WiFi</strong>.</li>
+      <code>pio run -e esp32dev -t upload</code> (o <code>python3 firmware_real/grabar.py</code>). Después,
+      <code>pio device monitor</code>.</li>
+    <li><strong>Cámara:</strong> abrir su dirección en el navegador del computador. Debe verse la imagen. Luego probarla en el panel con el botón
+      <strong>Celular por WiFi</strong>.</li>
     <li><strong>ROS 2:</strong> en <code>.env</code> poner <code>COMPOSE_PROFILES=real</code>, la
       <code>URL_CAMARA</code> y los valores <code>CAMARA_FOV_GRADOS</code> y <code>CAMARA_ALTURA_M</code>; luego
       <code>docker compose up -d --build</code>. <code>docker compose logs puente_camara</code> debe decir

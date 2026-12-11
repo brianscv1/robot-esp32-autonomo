@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3-pip python3-numpy \
  && rm -rf /var/lib/apt/lists/*
-# OpenCV (sin ventanas) solo para leer cámaras RTSP, como las de casco o de acción.
+# OpenCV (sin ventanas) solo para leer cámaras RTSP (cámaras IP; el celular usa HTTP).
 RUN pip3 install --no-cache-dir fastapi==0.115.6 "uvicorn==0.34.0" httpx==0.28.1 pillow==11.1.0 \
     opencv-python-headless==4.7.0.72
 

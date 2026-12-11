@@ -1,7 +1,7 @@
 """Robot virtual como nodo de ROS 2: reemplaza al «Real Robot» con los mismos tópicos.
 
   Escucha   /car/command (UInt8) y /car/speed (UInt8)  -> firmware emulado -> motores -> física
-  Publica   /camera/image/compressed (JPEG, 10 Hz)     -> cámara virtual o una cámara WiFi (celular o casco)
+  Publica   /camera/image/compressed (JPEG, 10 Hz)     -> cámara virtual o la cámara WiFi del celular
             /robot/estado (String JSON, 5 Hz)          -> pines, watchdog, posición, vueltas, choques
 
 Además sirve HTTP en :8090 (el gateway lo publica en /api/simulador/) para que
@@ -53,7 +53,7 @@ class Simulador:
         self.fw = FirmwareVirtual()
         self.velocidad = 0
         self.fuente = "virtual"
-        self.url_celular = ""      # celular o cámara de casco: foto, MJPEG o RTSP (ver comun/camara_red.py)
+        self.url_celular = ""      # celular (IP Webcam): foto, MJPEG o RTSP (ver comun/camara_red.py)
         self.lector: LectorCamara | None = None
         self.visto = 0
         self.error_camara = ""
@@ -233,7 +233,7 @@ def config(c: Config) -> dict:
         if nueva != ocultar_clave(sim.url_celular):  # el panel recibe la dirección con la clave oculta
             sim.url_celular = _validar_url_celular(nueva) if nueva else ""
     if c.fuente_camara == "celular" and not sim.url_celular:
-        raise HTTPException(422, "Primero escribe la dirección de la cámara (celular o casco).")
+        raise HTTPException(422, "Primero escribe la dirección de la cámara (el celular).")
     if c.fuente_camara:
         sim.fuente, sim.error_camara = c.fuente_camara, ""
     if sim.fuente == "celular" and not sim.url_celular:

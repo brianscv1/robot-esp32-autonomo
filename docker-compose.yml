@@ -1,7 +1,7 @@
 # Arquitectura: Vue -> API Gateway (Nginx) -> microservicios LLM/VLM/VLA (MongoDB)
 #               -> backend Spring Boot (DAO sobre MongoDB)
 #               -> ROS 2 Humble -> tópicos -> robot virtual  (perfil «virtual»)
-#                                          -> agente micro-ROS -> WiFi -> ESP32-CAM real (perfil «real»)
+#                                          -> agente micro-ROS -> WiFi -> ESP32-WROOM-32 real (perfil «real»)
 name: robot-esp32
 
 x-mongo: &mongo-env
@@ -103,7 +103,7 @@ services:
       SEMILLA: ${SEMILLA:-7}
       CAMARA_VIRTUAL_ANCHO: ${CAMARA_VIRTUAL_ANCHO:-160}
 
-  # --- Robot real: la ESP32-CAM se conecta por WiFi a este agente (UDP 8888) ---
+  # --- Robot real: la ESP32-WROOM-32 se conecta por WiFi a este agente (UDP 8888) ---
   microros_agent:
     image: microros/micro-ros-agent:humble
     profiles: ["real"]

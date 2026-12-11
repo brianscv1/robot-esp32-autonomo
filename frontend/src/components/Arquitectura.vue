@@ -24,7 +24,7 @@ const nodos = computed(() => [
   { id: 'spring', x: 388, y: 304, w: 170, t: 'Spring Boot', s: 'backend · DAO' },
   { id: 'mongo', x: 604, y: 266, w: 160, t: 'MongoDB', s: props.datos ? `${props.datos.decisiones.toLocaleString('es-CO')} decisiones` : 'datos' },
   { id: 'ros', x: 604, y: 96, w: 160, t: 'ROS 2 Humble', s: 'π(aₜ | sₜ) · 8 Hz' },
-  { id: 'esp', x: 952, y: 96, w: 214, t: props.sim ? 'ESP32 virtual' : 'ESP32-CAM real', s: props.sim ? 'simulador · mismos tópicos' : 'micro-ROS por WiFi' },
+  { id: 'esp', x: 952, y: 96, w: 214, t: props.sim ? 'ESP32 virtual' : 'ESP32-WROOM-32 real', s: props.sim ? 'simulador · mismos tópicos' : 'micro-ROS por WiFi' },
 ])
 
 // Cada flecha: [desde, hasta, camino SVG]
@@ -88,7 +88,7 @@ const enMision = computed(() => !!props.robot?.mision?.activa)
           <text x="966" y="240" class="s">Pines del puente H</text>
           <text x="966" y="262" class="t">2 motores DC</text>
           <text x="966" y="282" class="s">IN1–IN4: D33 · D25 · D26 · D27</text>
-          <text x="966" y="300" class="s">cámara: {{ sim?.camara?.fuente === 'celular' ? 'celular por WiFi' : sim ? 'virtual' : 'OV2640' }}</text>
+          <text x="966" y="300" class="s">cámara: {{ sim?.camara?.fuente === 'celular' ? 'celular por WiFi' : sim ? 'virtual' : 'celular por WiFi' }}</text>
           <path d="M1059 156 V216" class="flecha" marker-end="url(#punta)" />
         </g>
       </svg>

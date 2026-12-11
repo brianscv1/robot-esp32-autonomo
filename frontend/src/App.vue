@@ -85,7 +85,7 @@ const rosOk = computed(() => !!robot.value?.ros?.robot_conectado || (robot.value
     </main>
 
     <footer class="tenue pie">
-      Simulación para clase: el robot virtual usa los mismos tópicos de ROS 2 que la ESP32-CAM real.
+      Simulación para clase: el robot virtual usa los mismos tópicos de ROS 2 que la ESP32-WROOM-32 real.
       El VLA es una política escrita a mano con la interfaz de un VLA aprendido; el VLM y el LLM usan reglas locales salvo que se active Gemini en <code>.env</code>.
     </footer>
   </div>

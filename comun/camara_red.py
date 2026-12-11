@@ -1,11 +1,10 @@
-"""Cámara por WiFi: celular, cámara de casco o de acción, o la ESP32-CAM.
+"""Cámara por WiFi: el celular con IP Webcam (u otra cámara IP de la red local).
 
 Acepta tres tipos de dirección (siempre de la red local):
 
   Foto suelta  (HTTP que devuelve un JPEG)   http://IP:8080/shot.jpg   (IP Webcam en el celular)
-                                             http://IP/capture         (ESP32-CAM con este firmware)
   Video MJPEG  (HTTP multipart)              http://IP:8080/video      (IP Webcam)
-  Video RTSP   (cámaras de casco y de acción) rtsp://IP:554/...        (la ruta la da el fabricante)
+  Video RTSP   (cámaras IP; sin probar con una real) rtsp://IP:554/...
 
 Un hilo lee sin parar y se queda solo con el último cuadro, reducido a 320 px de
 ancho. Así el VLA siempre ve lo más reciente y no se acumula retraso. Cada cuadro

@@ -1,4 +1,4 @@
-"""Convierte una cámara USB (cámara de casco en modo «PC Camera» o una webcam) en una
+"""Convierte una cámara USB (una webcam) en una
 cámara por WiFi, como si fuera el celular con IP Webcam.
 
 Corre en Windows, en el computador donde está conectada la cámara. Necesita ffmpeg
@@ -12,7 +12,7 @@ Queda sirviendo en el puerto 8085 de la red local:
     http://IP-DEL-COMPUTADOR:8085/shot.jpg   una foto
 
 En el panel del carrito, en «Cámara del carrito», se escribe esa dirección y se pulsa
-«Celular o casco por WiFi». Ctrl+C para apagarlo: la cámara se libera.
+«Celular por WiFi». Ctrl+C para apagarlo: la cámara se libera.
 """
 
 from __future__ import annotations
