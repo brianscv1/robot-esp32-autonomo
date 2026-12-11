@@ -1,7 +1,7 @@
 # Carrito ESP32 autónomo con LLM, VLM, VLA y ROS 2
 
 Simulador para clase. Un carrito con ESP32 y dos motores recorre un circuito usando lo que ve una cámara por WiFi.
-Puede ser la cámara virtual del simulador, **el celular** o **una cámara de casco** por WiFi. Cada 125 ms el microservicio **VLA** decide hacia dónde ir
+Puede ser la cámara virtual del simulador o **el celular** por WiFi (la ESP32-WROOM-32 no tiene cámara). Cada 125 ms el microservicio **VLA** decide hacia dónde ir
 (a<sub>t</sub> = π(s<sub>t</sub>)) para no chocar. El **VLM** describe la escena y el **LLM** entiende órdenes en
 español ("da 3 vueltas despacio") y supervisa el recorrido. Todo sigue la arquitectura pedida: Docker, Vue,
 API Gateway (Nginx), microservicios LLM/VLM/VLA, Spring Boot con DAO sobre MongoDB y ROS 2 Humble con tópicos por WiFi
@@ -16,7 +16,7 @@ hacia el ESP32.
                                                                │  /car/command  /car/speed      (UInt8)
                                                      tópicos   │  /camera/image/compressed
                                                      por WiFi  ▼  /robot/estado                 (String JSON)
-                                         ESP32 virtual (simulador)  ó  ESP32-CAM real (micro-ROS, UDP 8888)
+                                         ESP32 virtual (simulador)  ó  ESP32-WROOM-32 real (micro-ROS, UDP 8888)
                                                                │
                                                      puente H ─┴─ 2 motores (GPIO13/14 izq · GPIO15/4 der)
 ```
@@ -34,9 +34,9 @@ hacia el ESP32.
 | `ros2/` | Nodo de ROS 2 Humble que cierra el lazo: foto → VLA → `/car/command` y `/car/speed`. También el puente de cámara del modo real |
 | `robot_virtual/` | El ESP32 emulado: firmware (watchdog de 500 ms, pines PWM), física de los 2 motores, circuito y cámara virtual |
 | `comun/` | Código compartido: protocolo (códigos 0..6), visión, política y registro en MongoDB |
-| `firmware_real/` | Firmware para una ESP32-CAM real con micro-ROS (ver la advertencia abajo) |
+| `firmware_real/` | Firmware para la ESP32-WROOM-32 DevKit (sin cámara) con micro-ROS (ver la advertencia abajo) |
 | `pruebas/` | Pruebas sin Docker: una vuelta, los servicios, la batería de 240 casos y la prueba con Gemini real |
-| `herramientas/` | Puente para usar una cámara USB (el casco en modo «PC Camera») como cámara por WiFi |
+| `herramientas/` | Guion de puesta en marcha del carrito real y puente para usar una cámara USB como cámara por WiFi |
 
 ## Mostrarlo en clase
 
@@ -60,44 +60,40 @@ La primera vez tarda unos minutos porque descarga ROS 2, Java y Node. Luego abri
 Para apagar: `docker compose down`. Los datos de MongoDB quedan en el volumen `datos-mongo`. Para borrarlos:
 `docker compose down -v`.
 
-## Usar el celular o una cámara de casco
+## Usar el celular como cámara
 
 El sistema lee tres tipos de dirección, siempre de la red local (192.168.x.x, 10.x.x.x, 172.16-31.x.x):
 
 | Tipo | Ejemplo | Quién la da |
 |---|---|---|
 | Foto suelta (JPEG) | `http://IP:8080/shot.jpg` | IP Webcam (Android) |
-| Video MJPEG | `http://IP:8080/video` | IP Webcam; algunas cámaras de casco |
-| Video RTSP | `rtsp://usuario:clave@IP:554/ruta` | cámaras de casco, de acción e IP (la ruta la da el manual) |
+| Video MJPEG | `http://IP:8080/video` | IP Webcam (Android) |
+| Video RTSP | `rtsp://usuario:clave@IP:554/ruta` | cámaras IP (la ruta la da el manual) |
 
 Un hilo lee la cámara sin parar, se queda solo con el último cuadro (reducido a 320 px) y lo publica 10 veces por
 segundo como máximo. Si la cámara se congela o se cae, la foto envejece y el controlador frena al pasar 1 s. La
 clave de una dirección RTSP se muestra tapada (`usuario:***@IP`) en el panel y en los registros.
 
 **Probarla con el simulador:** celular y computador en la misma red WiFi. En el panel, en *Cámara del carrito*,
-escribir la dirección y pulsar **Celular o casco por WiFi**. Las decisiones salen de esa imagen y mueven el carrito
+escribir la dirección y pulsar **Celular por WiFi**. Las decisiones salen de esa imagen y mueven el carrito
 virtual del mapa. La política reconoce el piso libre y las paredes de color: **azul a la izquierda, rojo a la
 derecha**. El mapa no sabe lo que hay frente a la cámara, así que el carrito virtual puede chocar en el mapa aunque
 la imagen esté libre. Es una demostración del flujo cámara → VLA → motores, no de navegación real.
 
-**Cámara de casco:** sirve solo si entrega el video por la red (RTSP o MJPEG). No sirve si solo se ve en la app del
-fabricante, o si crea su propio WiFi y acepta un solo equipo. Si tiene «modo lineal» (sin ojo de pez), usarlo. El RTSP
-suele llegar con algo de retraso, que el sistema no puede medir: usar la velocidad «lenta».
-
-**Cámara de casco por USB (cuando no transmite por WiFi):** ponerla en modo «PC Camera» al conectarla y, en
+**Cámara USB (solo para la demo con el simulador):** conectarla al computador y, en
 PowerShell, desde la carpeta del proyecto:
 
 ```powershell
-python herramientas\camara_usb_wifi.py --listar                 # nombre de la cámara (el casco salió como «UVC Camera»)
+python herramientas\camara_usb_wifi.py --listar                 # nombre de la cámara
 python herramientas\camara_usb_wifi.py --camara "UVC Camera"
 ```
 
 Queda transmitiendo en `http://IP-DEL-COMPUTADOR:8085/video` (con `ipconfig` se ve la IP del Wi-Fi). Esa dirección va
-en el panel con **Celular o casco por WiFi**. Necesita ffmpeg (`winget install ffmpeg`). Sirve para la demo; en el
+en el panel con **Celular por WiFi**. Necesita ffmpeg (`winget install ffmpeg`). Sirve para la demo; en el
 carrito físico la cámara tiene que transmitir por WiFi sola.
 
 **Altura y ángulo:** el VLA calcula distancias con la altura del lente y el ángulo de visión horizontal. En `.env`:
-`CAMARA_FOV_GRADOS` (celular 65–75, casco gran angular 120–160) y `CAMARA_ALTURA_M` (por ejemplo `0.09`). Por defecto,
+`CAMARA_FOV_GRADOS` (celular 65–75) y `CAMARA_ALTURA_M` (por ejemplo `0.09`). Por defecto,
 70° y 0,09 m, como la cámara del simulador. Después de cambiarlos: `docker compose up -d vla`.
 
 ## Armar el mapa del circuito con la cámara
@@ -147,7 +143,7 @@ A mano, en `.env`:
 
 ```
 COMPOSE_PROFILES=real
-URL_CAMARA=http://IP-DEL-CELULAR:8080/video          # o rtsp://... del casco, o http://IP-ESP32-CAM/capture
+URL_CAMARA=http://IP-DEL-CELULAR:8080/video          # o http://IP-DEL-CELULAR:8080/shot.jpg
 CAMARA_FOV_GRADOS=70
 CAMARA_ALTURA_M=0.09
 ```
@@ -156,8 +152,8 @@ Así se levantan el **agente micro-ROS** (UDP 8888) y el **puente de cámara** e
 
 1. `firmware_real/esp32cam_microros/`: copiar `include/secretos.example.h` a `include/secretos.h`. Poner ahí el WiFi
    y la IP del computador que corre Docker.
-2. Cargar el firmware según la placa: `pio run -e esp32cam -t upload` (ESP32-CAM, también sirve su cámara) o
-   `pio run -e esp32dev -t upload` (ESP32 DevKit sin cámara: la cámara es el celular o el casco). Luego
+2. Cargar el firmware: `pio run -e esp32dev -t upload` (ESP32-WROOM-32 DevKit, sin cámara: la cámara es el
+   celular). Luego
    `pio device monitor`.
 3. `docker compose up -d --build`. En Windows hay que permitir el puerto UDP 8888 en el firewall.
    `docker compose logs puente_camara` debe decir «Cámara conectada como …».
@@ -186,17 +182,17 @@ Batería USB 5 V ──USB 1──► ESP32
 
 Resumen del cableado:
 
-| ESP32-CAM | ESP32 DevKit (`esp32dev`) | Puente H (MX1508 / DRV8833 / L298N) | Función |
-|---|---|---|---|
-| IO13 | D33 | IN1 / AIN1 | motor izquierdo adelante |
-| IO14 | D25 | IN2 / AIN2 | motor izquierdo atrás |
-| IO15 | D26 | IN3 / BIN1 | motor derecho adelante |
-| IO4 | D27 | IN4 / BIN2 | motor derecho atrás |
-| 5V y GND | 5V y GND | — | desde la salida **USB 1** de la batería (5 V), con condensador de 470–1000 µF |
-| GND | GND | GND | tierra común |
+| ESP32-WROOM-32 DevKit (`esp32dev`) | Puente H (L298N; también MX1508 / DRV8833) | Función |
+|---|---|---|
+| D33 | IN1 / AIN1 | motor izquierdo adelante |
+| D25 | IN2 / AIN2 | motor izquierdo atrás |
+| D26 | IN3 / BIN1 | motor derecho adelante |
+| D27 | IN4 / BIN2 | motor derecho atrás |
+| 5V y GND | — | desde la salida **USB 1** de la batería (5 V), con condensador de 470–1000 µF |
+| GND | GND | tierra común |
 
 En la DevKit los cuatro pines quedan del lado izquierdo de la placa (desde el 10/12/2026, para coincidir con el
-cableado del carrito). En la ESP32-CAM no se pueden usar 25, 26 y 27 porque son de la cámara.
+cableado del carrito).
 
 Energía: batería USB (power bank) de 5 V. Con un cable USB normal entrega 5 V; los 45 W solo salen a voltajes más
 altos, que aquí no se usan (nada de «PD trigger»). **USB 1** a la ESP32 y **USB 2**, por un interruptor, al `+`/`VM`
@@ -212,8 +208,7 @@ los motores les llegan unos 3 V).
 > sin imagen y el carrito parado) y, en la DevKit, el firmware lleva toda potencia mayor que 0 al tramo 80..255
 > (`PWM_MINIMO`), porque con la pila de 9 V y el L298N el motor no arranca por debajo de ~30 %. La lectura RTSP no se ha probado
 > con una cámara real (la de foto y la MJPEG sí, en Docker). Usa los mismos tópicos y la misma tabla de códigos que el
-> robot virtual, que sí está probado. En la ESP32-CAM, GPIO4 también enciende el LED de flash, y GPIO13, 14 y 15 son
-> los de la tarjeta SD, así que no se puede usar la SD.
+> robot virtual, que sí está probado.
 >
 > **Ajustes para piso de baldosa (10/12/2026, probados en la pista):**
 > - **Visión:** el reflejo de la luz, las juntas y las rendijas ya no cuentan como obstáculo; solo lo que se levanta
@@ -409,7 +404,7 @@ Dentro de Docker, con ROS 2 de por medio, la vuelta con cajas tomó 100,6 s, tam
 - **Piso por columna** (`comun/vision.py`, `_piso_por_columna`): cada columna toma como piso el color de su propia parte de abajo si es baldosa rojiza. La baldosa en sombra a un lado ya no parece obstáculo (antes el carrito se desviaba hacia el lado con reflejos). Zapatos, pantalones, vasos y patas no son rojizos y siguen contando.
 - **Ir al objetivo** (`comun/politica.py`): si el objetivo está bien centrado (`X_CENTRADO_OBJETIVO = 0.3`) y algo tapa el frente, se asume que es el objetivo: se detiene a confirmar en vez de esquivarlo. La distancia que estima Gemini no se usa para confirmar en ese caso (decía 4,6 m con el vaso casi encima).
 - **Memoria del objetivo**: `VISTO_RECIENTE = 48` cuadros (6 s). Llegada con una sola foto si ya estaba centrado y cerca.
-- **Ruedas desparejas**: `AJUSTE_RECTO = 0.07` (variable de entorno; con 0.15 se torcía a la izquierda). Medido: con la misma potencia giraba unos 10° a la derecha cada 2 s; uno de cada ~7 cuadros «adelante» se manda como curva a la izquierda. Positivo corrige hacia la izquierda; negativo, hacia la derecha.
+- **Ruedas desparejas**: `AJUSTE_RECTO` en `comun/politica.py` (hoy `0.0`, ver «Desvío» abajo). Positivo cambia algunos cuadros «adelante» por curva a la izquierda; negativo, por curva a la derecha. Solo se aplica en misiones, no en el control manual.
 - **Preguntas** («¿qué ves?»): `POST /api/robot/orden` con una pregunta pasa la foto actual a `vlm /preguntar` (Gemini) y devuelve la respuesta.
 
 #### Desvío a la izquierda (medido con la cámara, 10/12/2026 noche)
@@ -420,3 +415,20 @@ Intercalando «curva derecha» bajó a ≈70 px con 35 % de los cuadros, y aun c
 derecha; es un problema físico (motor, rueda que roza, tornillo flojo en OUT1/OUT2 o batería) que el programa solo puede
 atenuar. Se probó `AJUSTE_RECTO = -0.5` (se iba a la derecha) , luego `-0.2` (también a la derecha) y quedó `0.0` (con `+0.07` se iba a la izquierda) en `comun/politica.py` (el valor por defecto del código: el `.env` no llega al
 servicio `vla`). Al ir al objetivo la velocidad tiene tope de 190 para que la cámara alcance a corregir entre fotos.
+
+## Problemas encontrados en la pista real (10/12/2026) y estado
+
+Hardware: ESP32-WROOM-32 DevKit (sin cámara), L298N, 2 motores TT y el celular con IP Webcam como cámara.
+
+| Problema | Causa | Qué se hizo | Estado |
+|---|---|---|---|
+| Frenaba con el piso libre | Los reflejos de las lámparas y la baldosa en sombra parecían obstáculos | Regla de brillos y piso por columna en `comun/vision.py` | Resuelto con fotos de la pista |
+| No giraba en el sitio | En la baldosa las ruedas patinan y una se frena | Todos los giros se hacen en curva, avanzando | Resuelto |
+| Motores sin fuerza o quietos | Pila de 9 V: da muy poca corriente. Mezclarla con 4 AA es peligroso (en serie suma 15 V, más de lo que aguantan los motores TT; en paralelo se descargan entre sí) | Usar solo 4 o 6 pilas AA nuevas, o 2 pilas 18650, con tierra común L298N–ESP32 | Depende de la batería |
+| Esquivaba el vaso en vez de ir | El vaso tapaba el frente y contaba como obstáculo; Gemini calculaba mal la distancia (4,6 m con el vaso encima) | Si el objetivo está centrado y algo tapa el frente, se detiene a confirmar | Probado en simulación |
+| Se desviaba al ir al objetivo | Se guiaba por la cuenta de las ruedas, que patinan | Se guía por la cámara: curva corta hacia el objetivo y tramo derecho, con tope de 190 | Probado en simulación |
+| Se tuerce a un lado yendo «adelante» | La rueda izquierda empuja menos que la derecha (problema físico) | `AJUSTE_RECTO` en misiones; probado +0.07 (izquierda), -0.2 y -0.5 (derecha), quedó 0.0 | **Sin resolver** |
+| En control manual sigue torcido | `AJUSTE_RECTO` no se aplica en `/api/robot/manual` | Pendiente: agregar la corrección en `def manual` de `ros2/controlador.py` y medirla con la cámara | **Pendiente** |
+| No respondía «¿qué ves?» | El intérprete solo entendía órdenes de movimiento | Las preguntas pasan la foto a `vlm /preguntar` | Resuelto |
+
+Lo pendiente para que vaya recto de verdad: revisar o cambiar el motor izquierdo y luego volver a medir con la cámara.

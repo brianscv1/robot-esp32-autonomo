@@ -120,7 +120,7 @@ const pad = [
       <span class="etiqueta">Cámara del carrito</span>
       <div class="fila">
         <button class="boton chico" :class="{ activo: fuente === 'virtual' }" @click="usarCamara('virtual')">Virtual</button>
-        <button class="boton chico" :class="{ activo: fuente === 'celular' }" :disabled="!urlCelular.trim()" @click="usarCamara('celular')">Celular o casco por WiFi</button>
+        <button class="boton chico" :class="{ activo: fuente === 'celular' }" :disabled="!urlCelular.trim()" @click="usarCamara('celular')">Celular por WiFi</button>
       </div>
       <input v-model="urlCelular" class="campo" maxlength="200" placeholder="http://192.168.1.50:8080/shot.jpg" aria-label="Dirección de la cámara WiFi" />
       <p class="tenue nota">Celular con «IP Webcam» (<code>/shot.jpg</code> o <code>/video</code>) o cámara de casco por RTSP (<code>rtsp://…</code>). Misma red WiFi; solo direcciones de la red local.</p>
